@@ -1,0 +1,67 @@
+name: supplyguard
+x-backend: &backend
+  image: supplyguard-api:local
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: supplyguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/configure.py}
+    ports: ["127.0.0.1:${DB_PORT:-5458}:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d supplyguard"]
+      interval: 3s
+      timeout: 4s
+      retries: 25
+  migrate:
+    pull_policy: never
+    <<: *backend
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_PASSWORD: ${APP_PASSWORD:?Missing APP_PASSWORD}
+      ANALYTICS_PASSWORD: ${ANALYTICS_PASSWORD:?Missing ANALYTICS_PASSWORD}
+    command: ["python","-m","app.migrate"]
+  api:
+    build: ./backend
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      APP_PASSWORD: ${APP_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET:?Missing SESSION_SECRET}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      APP_ENV: ${APP_ENV:-production}
+    ports: ["127.0.0.1:${API_PORT:-8018}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+  seed:
+    pull_policy: never
+    <<: *backend
+    profiles: [tools]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      APP_ENV: ${APP_ENV:-production}
+    command: ["python","-m","app.seed"]
+  web:
+    image: supplyguard-web:local
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports: ["127.0.0.1:${WEB_PORT:-5180}:80"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+volumes:
+  pgdata:

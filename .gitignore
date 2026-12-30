@@ -14,7 +14,7 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+/lib/
 lib64/
 parts/
 sdist/
@@ -221,3 +221,54 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# SupplyGuard local configuration and credentials
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets/
+secrets.json
+*.local
+
+# Client dependencies and test output
+node_modules/
+.vite/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Local storage and runtime output
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite*
+*.dump
+pgdata/
+logs/
+uploads/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Downloaded data, generated records and model outputs
+/data/raw/
+/data/processed/
+/data/synthetic/
+/artifacts/models/
+/artifacts/embeddings/
+/artifacts/evaluation/
+*.joblib
+*.pkl
+*.safetensors
+*.onnx
+*.pt
+*.faiss
+huggingface/
+embedding_cache/
+mlruns/

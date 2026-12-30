@@ -1,2 +1,46 @@
-# supplyguard-ai
-Agentic supply chain intelligence platform featuring AI-powered data quality monitoring, hybrid entity resolution, automated remediation and a governed natural-language SQL analytics copilot.
+# SupplyGuard AI
+
+SupplyGuard AI is a supply chain data quality project. Phase 1 provides a working, organisation-scoped source directory. Data stewards can register a system, analysts can see their organisation's sources and admins can inspect membership. Registration saves metadata only. File ingestion starts in Phase 2.
+
+![SupplyGuard AI sign-in screen](docs/sign-in.png)
+
+## Run locally
+
+With Python and Docker Compose installed, use PowerShell at the repository root.
+
+```powershell
+.\scripts\start.ps1 -Seed
+```
+
+Open [SupplyGuard](http://127.0.0.1:5180) or [API documentation](http://127.0.0.1:8018/docs). Find the generated DEMO_PASSWORD in your local .env file. The seed command is development-only and preserves existing accounts.
+
+| Demo email | Organisation | Permissions |
+| --- | --- | --- |
+| admin@north.example.com | Northstar Supply | View members and register sources |
+| steward@north.example.com | Northstar Supply | Register and view sources |
+| analyst@north.example.com | Northstar Supply | View sources |
+| admin@west.example.com | Westline Logistics | Manage a separate source directory and view members |
+
+Try registering a Products source as the Northstar steward, then sign in as the Northstar analyst. The analyst sees the source without a write control. The Westline administrator sees a separate directory. All demo accounts share the local development password. Use this setup only on a local machine.
+
+## Architecture
+
+React and TypeScript run behind nginx with a same-origin FastAPI API. SQLAlchemy uses a restricted PostgreSQL role. Alembic creates the domain schema, pgvector extension and row policies. Passwords use Argon2id. Sessions use HttpOnly cookies, expiring server-side records and CSRF tokens. No external AI credentials are required.
+
+- [Setup, tests and troubleshooting](docs/development.md)
+- [Entity relationships and access boundaries](docs/database-schema.md)
+- [Roadmap](ROADMAP.md) and [verified checks](PROGRESS.md)
+
+## Planned evaluation
+
+| Task | Data | Measures |
+| --- | --- | --- |
+| Product matching | [Abt-Buy](https://pubs.dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution) | Recall at K, precision, recall and F1 on held-out groups |
+| Shipment analytics | [Historical shipment lines](https://github.com/MSadriAghdam/Supply-Chain-Prediction_Neural-Network-ML/blob/main/SCMS_Delivery_History_Dataset.csv) | Result accuracy against independent SQL references |
+| Remediation | Labelled synthetic errors | Detection accuracy, review volume and reversibility |
+
+These capabilities are scheduled for later phases. Product and shipment data will stay separate. Synthetic results will be reported independently of real-data benchmarks.
+
+## License
+
+[MIT](LICENSE)
