@@ -5,6 +5,8 @@ import {
   useMutation,
   useQuery,
 } from "@tanstack/react-query";
+import { Quality } from "./Quality";
+import { Activity } from "lucide-react";
 import { BrowserRouter, NavLink, useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -338,6 +340,10 @@ function Workspace({ user }: { user: Profile }) {
             <Files />
             Datasets
           </NavLink>
+          <NavLink to="/quality">
+            <Activity />
+            Data quality
+          </NavLink>
           {user.role === "admin" && (
             <NavLink to="/members">
               <Users />
@@ -363,7 +369,9 @@ function Workspace({ user }: { user: Profile }) {
         </header>
         <article>
           <small>WORKSPACE</small>
-          {pathname === "/datasets" ? (
+          {pathname === "/quality" ? (
+            <Quality key={user.org_id} user={user} />
+          ) : pathname === "/datasets" ? (
             <Datasets key={user.org_id} user={user} />
           ) : pathname === "/members" && user.role === "admin" ? (
             <Team />

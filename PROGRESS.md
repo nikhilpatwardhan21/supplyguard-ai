@@ -62,6 +62,19 @@ Stewards and administrators can preview CSV and single-sheet Excel files, edit m
 
 The rejected orders contained invalid dates. Another 4,126 shipment lines had freight notes and were accepted with warnings. Those notes remain available in the original rows. Test data was loaded into disposable databases. Sample files are prepared locally for interactive use.
 
-## Next step
+## Phase 3 — Data quality
 
-Phase 3 will add profiling, configurable business rules, severity and explainable health scoring. No model training or SQL copilot is enabled yet.
+Added versioned column profiles, configurable business checks, dimension scores, anomaly evidence and issue drill-down. Migration 003 links profiles to saved runs. The [quality guide](docs/quality.md) documents the score, inputs, applicability rules, API and evaluation.
+
+### Verification
+
+- Ran ruff check, ruff format --check, uv lock --check --offline and python -m pip check in the project environment.
+- Ran python -m pytest -q in backend. All 35 tests passed including permissions, cross-organisation isolation, idempotent retries, saved versions, catalogues, population identity, hand calculation, unavailable dimensions and the seven prepared imports. Starlette emitted a TestClient deprecation warning.
+- Checked frontend formatting with Prettier and ran npm run build (TypeScript and Vite). Rollup discarded two misplaced Zod annotations.
+- Built api and web with Docker Compose and ran scripts/test-browser.ps1 on an isolated database. All 10 desktop and mobile tests passed after scoping a test locator to the expanded profile. Both browsers verified the 94.81 score, record evidence, changed settings and reload behaviour.
+- Ran python evaluate_quality.py in backend with seed 42 at a 4% injection rate. Hybrid checks found 30 of 37 labelled price spikes with 30 flags. Rules alone found none. Both found all 127 labelled negative quantities and all 118 labelled invalid dates with 128 and 121 flags respectively. Three measured fault types do not cover every injected fault.
+- Verified the local Compose stack at migration 003 and checked the same-origin health endpoint.
+
+### Limitations and next step
+
+Runs execute synchronously. Real datasets lack labelled quality ground truth. Statistical signals require review. All issues start open and no source data is modified. Phase 4 will evaluate product matching on disjoint labelled groups.

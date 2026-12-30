@@ -1,6 +1,6 @@
 # SupplyGuard AI
 
-SupplyGuard AI is a supply chain data quality project. Phase 2 adds versioned CSV and Excel ingestion to the organisation-scoped source directory. Stewards and admins can preview files, adjust column mappings and review import results. Analysts can search their organisation's datasets, inspect saved rows and export CSVs.
+SupplyGuard AI is a supply chain data quality project. Phase 3 adds column profiles, configurable quality checks and a health score for each analysed import version. Stewards and admins can preview files, adjust column mappings and review import results. Analysts can search their organisation's datasets, inspect saved rows and export CSVs.
 
 ![SupplyGuard AI sign-in screen](docs/sign-in.png)
 
@@ -35,6 +35,10 @@ python scripts/seed_demo.py
 ```
 
 See the [walkthrough and API guide](docs/ingestion.md) for an example CSV, supported formats, file limits, offline setup and the storage model.
+
+## Check data quality
+
+Open **Data quality**, select a dataset version and choose **Run checks** as an admin or steward. Select a dimension to trace failures to original records. Analysts can inspect saved results. The [quality guide](docs/quality.md) includes a worked score, settings, API endpoints and measured synthetic anomaly results.
 
 ## Architecture
 

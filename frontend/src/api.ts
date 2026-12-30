@@ -16,7 +16,7 @@ export async function api<T>(
   csrf?: string,
 ): Promise<T> {
   const r = await fetch("/api/v1/" + path, {
-    method: body ? "POST" : "GET",
+    method: body !== undefined ? "POST" : "GET",
     headers: {
       ...(body instanceof FormData
         ? {}
@@ -26,7 +26,9 @@ export async function api<T>(
     },
     body:
       body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(body instanceof FormData ? 180000 : 30000),
+    signal: AbortSignal.timeout(
+      body instanceof FormData || path.includes("/analyse") ? 180000 : 30000,
+    ),
   }).catch(() => {
     throw Error("Service unavailable. Check your connection and try again.");
   });

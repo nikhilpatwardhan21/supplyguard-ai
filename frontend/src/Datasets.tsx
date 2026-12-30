@@ -423,6 +423,12 @@ function History({
         <>
           <div className="heading">
             <h1>{d.name}</h1>
+            <Link
+              className="text-link"
+              to={"/quality?dataset=" + d.id + "&version=" + d.version}
+            >
+              View data quality
+            </Link>
             {revise && (
               <button
                 className="primary"

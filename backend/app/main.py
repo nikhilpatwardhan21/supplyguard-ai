@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app import ingestion, security
+from app import ingestion, quality_api, security
 from app.db import engine
 
 app = FastAPI(title="SupplyGuard AI", version="0.1.0")
@@ -80,6 +80,7 @@ def current(request: Request, db=Db):
 
 User = Depends(current)
 app.include_router(ingestion.router(User, Db))
+app.include_router(quality_api.router(User, Db))
 
 
 @app.get(prefix + "/health")

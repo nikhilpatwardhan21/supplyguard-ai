@@ -47,6 +47,8 @@ ALIASES = {
     "freight": "freightcostusd|freightcost",
     "site": "manufacturingsite",
     "source": "sourcesystem",
+    "updated_at": "lastupdated|modifieddate",
+    "pack_size": "unitofmeasureperpack",
 }
 MONEY = {"price", "amount", "pack_price", "freight"}
 UNITS = {
@@ -160,6 +162,12 @@ def parse(data, filename):
 
 def schema(domain, headers):
     required, optional = [s.split() for s in DOMAINS[domain]]
+    optional += ["updated_at"]
+    optional += {
+        "Products": ["category", "pack_size"],
+        "Shipments": ["order_date", "unit", "pack_size"],
+        "Purchase orders": ["price", "scheduled", "delivered"],
+    }.get(domain, [])
 
     def key(v):
         return re.sub("[^a-z0-9]", "", v.lower())
@@ -236,9 +244,9 @@ def normalize(row, headers, mapping, required):
                     result["currency"] = symbol
                     val = val[1:].strip()
                 val = number(val)
-            elif field == "quantity":
+            elif field in ("quantity", "pack_size"):
                 val = number(val)
-            elif field in ("scheduled", "delivered", "order_date"):
+            elif field in ("scheduled", "delivered", "order_date", "updated_at"):
                 val = as_date(val)
             elif field == "currency":
                 val = val.upper()
