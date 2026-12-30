@@ -28,6 +28,7 @@ services:
   api:
     build: ./backend
     volumes:
+      - ./data/models/minilm:/models:ro
       - ./data/raw:/samples/raw:ro
       - ./data/synthetic:/samples/synthetic:ro
     <<: *backend
@@ -37,6 +38,7 @@ services:
     environment:
       APP_PASSWORD: ${APP_PASSWORD}
       SAMPLE_DIR: /samples
+      MATCH_MODELS: /models
       MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-50}
       SESSION_SECRET: ${SESSION_SECRET:?Missing SESSION_SECRET}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}

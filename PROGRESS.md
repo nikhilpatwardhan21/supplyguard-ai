@@ -77,4 +77,21 @@ Added versioned column profiles, configurable business checks, dimension scores,
 
 ### Limitations and next step
 
-Runs execute synchronously. Real datasets lack labelled quality ground truth. Statistical signals require review. All issues start open and no source data is modified. Phase 4 will evaluate product matching on disjoint labelled groups.
+Runs execute synchronously. Real datasets lack labelled quality ground truth. Statistical signals require review. All issues start open and no source data is modified. Phase 4 evaluates product matching on disjoint labelled groups.
+
+## Phase 4 — Product matching and review
+
+Added versioned comparisons, a side-by-side reviewer workspace and migration 004. Users can flag pairs for investigation, defer them, request merge review or mark them distinct. The app records these decisions without changing either product. The [matching report](docs/matching.md) explains setup, evaluation, assumptions, failed examples and limitations.
+
+### Verification
+
+- Verified pinned MiniLM files with python scripts/download_minilm.py. Local inference uses ONNX Runtime and pgvector. The repository excludes weights, uploaded records and evaluation labels.
+- Ran python evaluate_matches.py using seed 42 and disjoint connected components. The hybrid found 220/220 held-out links at rank five. Logistic F1 was 85.71%. Forest F1 was 87.44%. Classification targets remain unmet. Calibration emitted a scikit-learn warning about future removal of the C parameter.
+- Ran python evaluate_quality.py and checked all 802 direct injections after expanding its offline report. Hybrid checks caught 30/37 spikes. Three unsupported fault types accounted for 249 injections.
+- Ran Ruff checks and formatting, uv lock --check --offline, pip check and python -m pytest -q -s --tb=short. All 39 backend tests passed. A full-catalogue API run created 21,620 candidates in 27.83 seconds in an isolated database.
+- Ran Prettier, TypeScript and the Vite production build. Rollup discarded two misplaced Zod annotations. Rebuilt both Compose images. All 12 tests in scripts/test-browser.ps1 passed after hiding stale comparisons while a new one runs.
+- Updated the local stack and verified migration 004, healthy containers, connected PostgreSQL, pgvector 0.8.6 and HTTP 200 from /matching.
+
+### Limitations and next step
+
+Comparisons are synchronous and limited to 2,000 accepted rows per side. The local JSON ranker uses logistic regression. Random forest remains an evaluation baseline. Ambiguous and strong pairs both need review. Phase 5 will add durable investigations and approved versioned corrections.

@@ -61,7 +61,7 @@ python evaluate_quality.py
 | Negative order quantity | 127 | 127 / 128 | 127 / 128 | 99.22% | 100% |
 | Invalid order date | 118 | 118 / 121 | 118 / 121 | 97.52% | 100% |
 
-The rules baseline has undefined precision and zero recall for price spikes. Seven spikes escaped detection. Copied rows can carry invalid values without the corresponding direct injection label. These measurements cover three fault types in one seeded fixture. They do not estimate production accuracy or held-out performance.
+The rules baseline has undefined precision and zero recall for price spikes. Seven spikes escaped detection. Copied rows can carry invalid values without the corresponding direct injection label. This original summary covers three fault types in one seeded fixture. The [Phase 4 report](matching.md) expands coverage to all eleven injected types. They do not estimate production accuracy or held-out performance.
 
 ## API
 

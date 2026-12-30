@@ -18,6 +18,9 @@ dependencies = [
  "numpy>=2,<3",
  "pandera[pandas]>=0.24,<1",
  "scikit-learn>=1.6,<2",
+ "rapidfuzz>=4.0.1",
+ "onnxruntime>=1.32.0",
+ "tokenizers>=1.0.1",
 ]
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.12", "httpx>=0.28,<1"]

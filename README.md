@@ -1,6 +1,6 @@
 # SupplyGuard AI
 
-SupplyGuard AI is a supply chain data quality project. Phase 3 adds column profiles, configurable quality checks and a health score for each analysed import version. Stewards and admins can preview files, adjust column mappings and review import results. Analysts can search their organisation's datasets, inspect saved rows and export CSVs.
+SupplyGuard AI is a supply chain data quality project. Phase 4 adds local product matching and side-by-side review to the ingestion and quality workflows. Stewards and admins can preview files, adjust column mappings and review import results. Analysts can search their organisation's datasets, inspect saved rows and export CSVs.
 
 ![SupplyGuard AI sign-in screen](docs/sign-in.png)
 
@@ -48,7 +48,13 @@ React and TypeScript run behind nginx with a same-origin FastAPI API. SQLAlchemy
 - [Entity relationships and access boundaries](docs/database-schema.md)
 - [Roadmap](ROADMAP.md) and [verified checks](PROGRESS.md)
 
-## Planned evaluation
+## Compare products
+
+Open **Product matching**, select two Products datasets of the same origin and choose **Find matches**. Expand a candidate to compare identifiers, capacities, prices and descriptions. Review decisions are saved without modifying the source records.
+
+See the [matching guide and results](docs/matching.md) for offline MiniLM setup, the held-out Abt–Buy benchmark and the synthetic fault report.
+
+## Evaluation
 
 | Task | Data | Measures |
 | --- | --- | --- |
@@ -56,7 +62,7 @@ React and TypeScript run behind nginx with a same-origin FastAPI API. SQLAlchemy
 | Shipment analytics | [Historical shipment lines](https://github.com/MSadriAghdam/Supply-Chain-Prediction_Neural-Network-ML/blob/main/SCMS_Delivery_History_Dataset.csv) | Result accuracy against independent SQL references |
 | Remediation | Labelled synthetic errors | Detection accuracy, review volume and reversibility |
 
-These capabilities are scheduled for later phases. Product and shipment data will stay separate. Synthetic results will be reported independently of real-data benchmarks.
+Product matching is available. Shipment analytics and remediation are planned. Product and shipment data will stay separate. Synthetic results will be reported independently of real-data benchmarks.
 
 ## License
 

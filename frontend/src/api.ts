@@ -27,7 +27,11 @@ export async function api<T>(
     body:
       body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(
-      body instanceof FormData || path.includes("/analyse") ? 180000 : 30000,
+      body instanceof FormData ||
+        path.includes("/analyse") ||
+        path.endsWith("/match")
+        ? 180000
+        : 30000,
     ),
   }).catch(() => {
     throw Error("Service unavailable. Check your connection and try again.");

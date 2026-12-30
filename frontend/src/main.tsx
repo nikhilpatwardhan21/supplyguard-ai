@@ -6,7 +6,8 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { Quality } from "./Quality";
-import { Activity } from "lucide-react";
+import { Activity, GitCompareArrows } from "lucide-react";
+import { Matching } from "./Matching";
 import { BrowserRouter, NavLink, useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -344,6 +345,10 @@ function Workspace({ user }: { user: Profile }) {
             <Activity />
             Data quality
           </NavLink>
+          <NavLink to="/matching">
+            <GitCompareArrows />
+            Product matching
+          </NavLink>
           {user.role === "admin" && (
             <NavLink to="/members">
               <Users />
@@ -369,7 +374,9 @@ function Workspace({ user }: { user: Profile }) {
         </header>
         <article>
           <small>WORKSPACE</small>
-          {pathname === "/quality" ? (
+          {pathname === "/matching" ? (
+            <Matching key={user.org_id} user={user} />
+          ) : pathname === "/quality" ? (
             <Quality key={user.org_id} user={user} />
           ) : pathname === "/datasets" ? (
             <Datasets key={user.org_id} user={user} />

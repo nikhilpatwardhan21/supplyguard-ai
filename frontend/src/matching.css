@@ -1,0 +1,165 @@
+.matching {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  margin-bottom: 26px;
+}
+.matching label,
+.matching select,
+.matchFilters input {
+  min-width: 0;
+  margin: 0;
+}
+.matching select {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.matchSetup,
+.matchFilters {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.matchSetup button {
+  height: 49px;
+}
+.matching .card p,
+.matching .matchList p {
+  font-size: 14px;
+}
+.matchList {
+  background: white;
+  border: 1px solid #dce6eb;
+  border-radius: 13px;
+  padding: 20px;
+  margin-top: 18px;
+}
+.matchList > .heading b {
+  color: #087565;
+}
+.matchFilters {
+  grid-template-columns: 1.4fr 1fr 1fr;
+  margin: 16px 0;
+}
+.pairHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 112px 92px 18px;
+  gap: 14px;
+  text-align: left;
+  width: 100%;
+  padding: 18px 8px;
+  align-items: center;
+  border-top: 1px solid #dce6eb;
+}
+button.pairHead:hover,
+.pairHead[aria-expanded="true"] {
+  background: #eef8f6;
+}
+.pairHead strong {
+  color: #046759;
+}
+.pairHead small {
+  display: block;
+  letter-spacing: 0;
+  color: #526677;
+  font-weight: 500;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.colHead {
+  color: #607481;
+  background: #f5f8fa;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 10px 8px;
+}
+.proof {
+  padding: 18px;
+  background: #f8fafb;
+}
+.aligned {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #dfe8ec;
+}
+.signals,
+.decisions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.signals span {
+  background: #e2f4ee;
+  color: #075b54;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.signals .warn {
+  background: #ffebd2;
+  color: #884811;
+}
+.proof h4 {
+  font-weight: 650;
+  margin-top: 16px;
+}
+.decisions button {
+  padding: 8px 12px;
+  color: #005e53;
+  border: 1px solid #bdd1d2;
+  border-radius: 8px;
+  background: white;
+  font-weight: 600;
+}
+.decisions button:hover {
+  background: #e8f8f6;
+}
+.matching [role="alert"] {
+  color: #a72327;
+}
+@media (max-width: 1020px) {
+  .matchSetup,
+  .matchFilters {
+    grid-template-columns: 1fr;
+  }
+  .pairHead {
+    grid-template-columns: 1fr 1fr 16px;
+    gap: 10px;
+  }
+  .pairHead span:nth-child(3) {
+    grid-column: 1;
+  }
+  .pairHead svg {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .matchList,
+  .proof {
+    padding: 12px;
+  }
+  .aligned {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .aligned b:first-child {
+    grid-column: 1/-1;
+  }
+  .colHead {
+    display: none;
+  }
+  .pairHead span:first-child:before,
+  .pairHead span:nth-child(2):before {
+    display: block;
+    color: #506777;
+    font-size: 12px;
+    margin-bottom: 4px;
+    content: "Source";
+  }
+  .pairHead span:nth-child(2):before {
+    content: "Candidate";
+  }
+}
