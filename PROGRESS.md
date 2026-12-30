@@ -37,6 +37,31 @@ The React workspace supports source registration, read-only analyst access, an a
 
 The test client reported an httpx deprecation warning. Vite removed two unsupported comments from Zod during bundling. The browser tests covered Chromium and mobile viewport emulation. They did not run on physical mobile devices.
 
+## Phase 2 - versioned dataset imports
+
+Stewards and administrators can preview CSV and single-sheet Excel files, edit mappings, confirm a version and inspect row-level results. Analysts have read and export access within their organisation. See [the import guide](docs/ingestion.md) for limits, sample setup and API details.
+
+### Verification
+
+- Alembic 002 ran both on a fresh disposable database and over the existing Phase 1 schema. All three local services passed health checks. The steward sample endpoint returned seven datasets.
+- Backend pytest passed 19 tests. They include XLSX trailing blanks, rejected CSV exports, duplicate and simultaneous submissions, transaction rollback, access boundaries and reproduction of synthetic data.
+- Playwright passed 8 checks using Chromium at desktop and mobile viewport sizes. They cover mapping, preview, rejection reasons, CSV download, version selection, duplicate prevention and Phase 1 access controls.
+- Ruff, pip check, TypeScript, Vite and Docker builds passed. The earlier test-client deprecation and Zod bundler warnings remain non-blocking.
+- Seed 42 at a 0.04 per-row rate produced 802 labelled faults. The table below measures structural import validation, not detection of every injected business issue.
+
+| Sample | Input | Accepted | Rejected |
+| --- | ---: | ---: | ---: |
+| Abt | 1,081 | 1,081 | 0 |
+| Buy | 1,092 | 1,092 | 0 |
+| Shipment lines | 10,324 | 10,324 | 0 |
+| Synthetic products | 5,000 | 5,000 | 0 |
+| Synthetic suppliers | 200 | 200 | 0 |
+| Synthetic orders | 10,000 | 9,879 | 121 |
+| Synthetic inventory | 5,000 | 5,000 | 0 |
+| Total | 32,697 | 32,576 | 121 |
+
+The rejected orders contained invalid dates. Another 4,126 shipment lines had freight notes and were accepted with warnings. Those notes remain available in the original rows. Test data was loaded into disposable databases. Sample files are prepared locally for interactive use.
+
 ## Next step
 
-Phase 2 will import and map datasets. No ingestion, model inference, automated remediation or analytics copilot is enabled yet.
+Phase 3 will add profiling, configurable business rules, severity and explainable health scoring. No model training or SQL copilot is enabled yet.

@@ -1,55 +1,8 @@
-"""Integration tests against a fresh, uniquely named local database."""
-
-import os
-import uuid
-
-import pytest
+from conftest import login
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.db import engine
-from app.migrate import upgrade
-from app.seed import seed
-
-
-@pytest.fixture(scope="module")
-def api():
-    assert (
-        os.environ["DB_HOST"] in {"127.0.0.1", "localhost"}
-        and os.environ["APP_ENV"] == "development"
-    )
-    name = "sgtest_" + uuid.uuid4().hex
-    admin = engine(True)
-    with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as master:
-        master.exec_driver_sql("CREATE DATABASE " + name)
-        try:
-            with pytest.MonkeyPatch.context() as mp:
-                mp.setenv("PGDATABASE", name)
-                upgrade()
-                upgrade()
-                seed()
-                seed()
-                from app.main import app, database
-
-                assert database.url.database == name
-                yield app
-                database.dispose()
-        finally:
-            master.exec_driver_sql("DROP DATABASE " + name + " WITH (FORCE)")
-
-
-def login(api, role="admin", org="north"):
-    c = TestClient(api, headers={"X-SupplyGuard": "web"})
-    result = c.post(
-        "/api/v1/auth/login",
-        json={"email": f"{role}@{org}.example.com", "password": os.environ["DEMO_PASSWORD"]},
-    )
-    assert result.status_code == 200
-    assert "httponly" in result.headers["set-cookie"].lower()
-    assert result.json()["role"] == role
-    c.headers["x-csrf-token"] = result.json()["csrf"]
-    return c
-
 
 auth = "/api/v1/auth/"
 sources = "/api/v1/sources"
@@ -99,7 +52,7 @@ def test_role_and_org_boundaries(api):
     assert admin.post(sources, json=dict(data, org_id="unknown")).status_code == 422
     assert steward.post(sources, json=data).status_code == 201
     assert admin.post(sources, json=data).status_code == 409
-    assert len(analyst.get(sources).json()) == 1
+    assert len([s for s in analyst.get(sources).json() if s["name"] == "Supplier portal"]) == 1
     assert remote.get(sources).json() == []
     assert remote.post(sources, json=data).status_code == 201
     with engine().begin() as db:
@@ -108,8 +61,15 @@ def test_role_and_org_boundaries(api):
             text("SELECT set_config('sg.org',:id,true)"),
             {"id": admin.get(auth + "me").json()["org_id"]},
         )
-        assert db.scalar(text("SELECT count(*) FROM data_sources")) == 1
-        assert db.scalar(text("SELECT count(*) FROM audit_events")) == 1
+        assert (
+            db.scalar(text("SELECT count(*) FROM data_sources WHERE name='Supplier portal'")) == 1
+        )
+        assert (
+            db.scalar(
+                text("SELECT count(*) FROM audit_events WHERE details->>'name'='Supplier portal'")
+            )
+            == 1
+        )
 
 
 def test_lineage_and_immutability(api):

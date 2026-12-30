@@ -1,0 +1,245 @@
+.datasets {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.datasets svg:not(.empty svg) {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.datasets .back,
+.steps,
+.downloads,
+.downloads a,
+.finder,
+.controls,
+.dataset-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.datasets .back,
+.text-link,
+.downloads a,
+.datasets .heading button:not(.primary),
+.good {
+  color: #006958;
+  font-weight: 600;
+  font-size: 14px;
+}
+.datasets .back {
+  margin: 16px 0;
+}
+.steps,
+.downloads,
+.controls {
+  flex-wrap: wrap;
+}
+.steps {
+  font-size: 13px;
+  color: #087762;
+  margin-top: 20px;
+}
+.steps .muted {
+  color: #697888;
+  font-weight: 500;
+}
+.datasets fieldset {
+  min-width: 0;
+}
+.datasets fieldset label:first-child {
+  margin-top: 0;
+}
+.datasets h4 {
+  font-weight: 650;
+  margin-top: 22px;
+}
+.file-box {
+  border: 1px dashed #68a697;
+  background: #f1faf7;
+  border-radius: 10px;
+  padding: 22px;
+  color: #086454;
+}
+.file-box input {
+  border: none;
+  padding: 10px 0;
+  font-size: 14px;
+  background: none;
+}
+.file-box span {
+  font-weight: 400;
+  font-size: 13px;
+}
+.file-box input::file-selector-button {
+  cursor: pointer;
+  background: white;
+  border: 1px solid #9ac4ba;
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin-right: 8px;
+}
+.mapping,
+.totals {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  margin: 16px 0;
+}
+.mapping label {
+  margin: 0;
+  text-transform: capitalize;
+  min-width: 0;
+}
+.mapping select {
+  font-weight: 400;
+  text-transform: none;
+}
+.datasets select {
+  font-size: 14px;
+  cursor: pointer;
+}
+.totals {
+  grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+}
+.totals div {
+  border: 1px solid #dae4ea;
+  border-radius: 10px;
+  background: white;
+  padding: 16px;
+  color: #435f70;
+  font-size: 13px;
+}
+.totals strong {
+  display: block;
+  font-size: 25px;
+  color: #173544;
+}
+.totals div:nth-child(2) strong {
+  color: #007562;
+}
+.totals div:nth-child(3) strong,
+.review {
+  color: #9a4a13;
+}
+.datasets summary {
+  font-size: 14px;
+  cursor: pointer;
+}
+.datasets details p {
+  font-size: 13px;
+  margin-top: 6px;
+}
+.controls select {
+  width: auto;
+  max-width: 100%;
+  padding: 9px 12px;
+}
+.controls {
+  margin: 18px 0;
+}
+.grid-scroll {
+  overflow: auto;
+  max-height: 350px;
+  border-radius: 9px;
+  border: 1px solid #dce6eb;
+  margin: 12px 0;
+}
+.grid-scroll table {
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+}
+.grid-scroll td,
+.grid-scroll th {
+  min-width: 108px;
+  max-width: 330px;
+  padding: 12px;
+  border-bottom: 1px solid #e4ecef;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.grid-scroll td {
+  overflow-wrap: anywhere;
+  width: max-content;
+}
+.grid-scroll th {
+  position: sticky;
+  top: 0;
+  color: #26485a;
+  background: #edf4f6;
+  white-space: nowrap;
+}
+.grid-scroll th span {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+}
+.grid-scroll tr:nth-child(even) {
+  background: #fafcfd;
+}
+.dataset-item {
+  width: 100%;
+  padding: 18px 0;
+  text-align: left;
+  gap: 16px;
+  border-top: 1px solid #e4ebee;
+}
+.dataset-item:hover {
+  background: #f4faf9;
+}
+.dataset-item > div:nth-child(3) {
+  margin-left: auto;
+  text-align: right;
+  min-width: 100px;
+}
+.dataset-item svg,
+.finder svg {
+  color: #087663;
+}
+.dataset-item p {
+  font-size: 13px;
+}
+.finder {
+  margin-bottom: 16px;
+}
+.datasets progress {
+  display: block;
+  width: 100%;
+  accent-color: #047468;
+  margin-top: 14px;
+}
+@media (max-width: 760px) {
+  nav {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  nav a {
+    font-size: 13px;
+    gap: 6px;
+    padding: 7px 8px;
+  }
+  .datasets .heading {
+    gap: 14px;
+  }
+  .dataset-item {
+    font-size: 14px;
+    gap: 7px;
+  }
+  .dataset-item svg:first-child {
+    display: none;
+  }
+  .steps {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .downloads {
+    gap: 12px;
+  }
+  .downloads a {
+    font-size: 12px;
+  }
+  .datasets h1 {
+    overflow-wrap: anywhere;
+  }
+}

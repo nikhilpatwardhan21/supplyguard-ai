@@ -1,6 +1,6 @@
 # SupplyGuard AI
 
-SupplyGuard AI is a supply chain data quality project. Phase 1 provides a working, organisation-scoped source directory. Data stewards can register a system, analysts can see their organisation's sources and admins can inspect membership. Registration saves metadata only. File ingestion starts in Phase 2.
+SupplyGuard AI is a supply chain data quality project. Phase 2 adds versioned CSV and Excel ingestion to the organisation-scoped source directory. Stewards and admins can preview files, adjust column mappings and review import results. Analysts can search their organisation's datasets, inspect saved rows and export CSVs.
 
 ![SupplyGuard AI sign-in screen](docs/sign-in.png)
 
@@ -22,6 +22,19 @@ Open [SupplyGuard](http://127.0.0.1:5180) or [API documentation](http://127.0.0.
 | admin@west.example.com | Westline Logistics | Manage a separate source directory and view members |
 
 Try registering a Products source as the Northstar steward, then sign in as the Northstar analyst. The analyst sees the source without a write control. The Westline administrator sees a separate directory. All demo accounts share the local development password. Use this setup only on a local machine.
+
+## Import a dataset
+
+Register a source and open **Datasets → Import dataset**. Choose a file, review the suggested columns and confirm the import. The review page keeps original values alongside normalised rows, rejection reasons and version history.
+
+The optional scripts below prepare the public Abt-Buy and SCMS files and deterministic synthetic fixtures. Run them from the repository root and reopen the import wizard. Select a Products source for Abt or Buy, or a Shipments source for SCMS.
+
+```powershell
+python scripts/download_data.py
+python scripts/seed_demo.py
+```
+
+See the [walkthrough and API guide](docs/ingestion.md) for an example CSV, supported formats, file limits, offline setup and the storage model.
 
 ## Architecture
 

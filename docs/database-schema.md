@@ -1,6 +1,6 @@
 # Phase 1 data model
 
-Alembic revision 001 creates the identity, operational and evaluation tables. The first working UI uses sessions, memberships, data sources and audit events. The remaining tables establish the schema for later workflows.
+Alembic revision 001 creates the identity, operational and evaluation tables. Revision 002 enables versioned intake. It adds origin to datasets, mapping and provenance metadata to dataset versions and error and warning arrays to raw records. The application can append but cannot update or delete these records. See [the ingestion guide](ingestion.md) for the import transaction.
 
 ```mermaid
 erDiagram

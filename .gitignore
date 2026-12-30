@@ -272,3 +272,4 @@ Thumbs.db
 huggingface/
 embedding_cache/
 mlruns/
+/data/labels/

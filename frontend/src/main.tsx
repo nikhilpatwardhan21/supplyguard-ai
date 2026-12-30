@@ -208,10 +208,7 @@ function Sources({ user }: { user: Profile }) {
           }}
         >
           <h3>Register a source</h3>
-          <p>
-            This records a name and domain only. No files or credentials are
-            collected.
-          </p>
+          <p>Register the source here, then import files under Datasets.</p>
           <label>
             Source name
             <input
@@ -300,6 +297,8 @@ function Team() {
     </>
   );
 }
+import { Datasets } from "./Datasets";
+import { Files } from "lucide-react";
 function Workspace({ user }: { user: Profile }) {
   const { pathname } = useLocation();
   const health = useQuery({
@@ -335,6 +334,10 @@ function Workspace({ user }: { user: Profile }) {
             <Database />
             Data sources
           </NavLink>
+          <NavLink to="/datasets">
+            <Files />
+            Datasets
+          </NavLink>
           {user.role === "admin" && (
             <NavLink to="/members">
               <Users />
@@ -360,7 +363,9 @@ function Workspace({ user }: { user: Profile }) {
         </header>
         <article>
           <small>WORKSPACE</small>
-          {pathname === "/members" && user.role === "admin" ? (
+          {pathname === "/datasets" ? (
+            <Datasets key={user.org_id} user={user} />
+          ) : pathname === "/members" && user.role === "admin" ? (
             <Team />
           ) : (
             <Sources user={user} />

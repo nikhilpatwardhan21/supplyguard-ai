@@ -18,12 +18,15 @@ export async function api<T>(
   const r = await fetch("/api/v1/" + path, {
     method: body ? "POST" : "GET",
     headers: {
-      "Content-Type": "application/json",
+      ...(body instanceof FormData
+        ? {}
+        : { "Content-Type": "application/json" }),
       "X-SupplyGuard": "web",
       "X-CSRF-Token": csrf ?? "",
     },
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(10000),
+    body:
+      body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(body instanceof FormData ? 180000 : 30000),
   }).catch(() => {
     throw Error("Service unavailable. Check your connection and try again.");
   });
