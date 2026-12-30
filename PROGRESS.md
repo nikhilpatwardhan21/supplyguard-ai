@@ -95,3 +95,7 @@ Added versioned comparisons, a side-by-side reviewer workspace and migration 004
 ### Limitations and next step
 
 Comparisons are synchronous and limited to 2,000 accepted rows per side. The local JSON ranker uses logistic regression. Random forest remains an evaluation baseline. Ambiguous and strong pairs both need review. Phase 5 will add durable investigations and approved versioned corrections.
+
+### Phase 4 review feedback
+
+Review requests saved correctly, but the changed status could be offscreen. The expanded pair now shows saving, success and failure feedback beside the actions. The current decision stays highlighted. A filtered list explains when a saved pair leaves the view. Rebuilt the web image and ran scripts/test-browser.ps1 on disposable data. All 12 browser tests passed, including all four decisions, reload persistence and status filtering on desktop and mobile. Verified the local web bundle and API health. Investigate and Merge review still set statuses only. Phase 5 will handle the follow-up workflows.

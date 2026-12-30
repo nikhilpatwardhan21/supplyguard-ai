@@ -83,7 +83,23 @@ test("compare catalogues and record a distinct pair without merging", async ({
     path: "test-results/" + info.project.name + "-matches.png",
     fullPage: true,
   });
-  await click("Mark distinct");
+  for (const [button, decision] of [
+    ["Investigate", "Investigate"],
+    ["Merge review", "Merge review"],
+    ["Defer", "Deferred"],
+    ["Mark distinct", "Distinct"],
+  ]) {
+    await click(button);
+    await expect(page.locator(".proof [role=status]")).toContainText(
+      "Saved decision · " + decision,
+    );
+    await expect(
+      page.getByRole("button", { name: button, exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.getByRole("button", { name: button, exact: true }),
+    ).toBeDisabled();
+  }
   await expect(
     page.getByRole("button", { name: /B2.*Distinct/ }),
   ).toBeVisible();
@@ -91,4 +107,14 @@ test("compare catalogues and record a distinct pair without merging", async ({
   await page.getByLabel("Review status").selectOption("Distinct");
   await expect(page.getByRole("button", { name: /B2/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /B1/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /B2/ }).click();
+  await expect(page.locator(".proof [role=status]")).toContainText(
+    "Saved decision · Distinct",
+  );
+  await click("Investigate");
+  await expect(page.getByText(/outside this view/)).toBeVisible();
+  await page.getByLabel("Review status").selectOption("Investigate");
+  await expect(
+    page.getByRole("button", { name: /B2.*Investigate/ }),
+  ).toBeVisible();
 });

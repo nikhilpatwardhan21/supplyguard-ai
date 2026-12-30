@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { GitCompareArrows, ChevronDown } from "lucide-react";
 import { api, type Profile } from "./api";
@@ -45,11 +45,13 @@ function Pair({
   c,
   review,
   busy,
+  feedback,
   semantic,
 }: {
   c: Candidate;
   review?: (id: string, state: string) => void;
   busy: boolean;
+  feedback?: { saving: boolean; error?: string; decision: string };
   semantic: boolean;
 }) {
   const f = c.evidence.features;
@@ -165,14 +167,36 @@ function Pair({
           {review && (
             <>
               <h4>Reviewer decision</h4>
-              <p>
-                These actions record a review status. Both originals stay
-                unchanged.
-              </p>
+              <div className="reviewFeedback" role="status">
+                <b>
+                  {feedback?.saving
+                    ? "Saving " + feedback.decision + "…"
+                    : c.state === "Pending"
+                      ? "Pending review"
+                      : "Saved decision · " + c.state}
+                </b>
+                <p>
+                  {c.state === "Investigate"
+                    ? "Flagged for investigation. Find this pair with the Investigate status filter."
+                    : c.state === "Merge review"
+                      ? "Flagged for merge review. Both products remain separate."
+                      : c.state === "Distinct"
+                        ? "Marked as separate products."
+                        : c.state === "Deferred"
+                          ? "Set aside for later review."
+                          : "Choose a status for this pair. No records will be merged."}
+                </p>
+              </div>
+              {feedback?.error && (
+                <p role="alert">
+                  Could not save this decision. {feedback.error}
+                </p>
+              )}
               <div className="decisions">
                 {states.map((t) => (
                   <button
                     key={t}
+                    aria-pressed={c.state === t}
                     disabled={busy || c.state === t}
                     onClick={() => review(c.id, t)}
                   >
@@ -208,11 +232,20 @@ function Results({ run, user }: { run: Run; user: Profile }) {
     queryFn: () =>
       api<{ items: Candidate[]; more: boolean }>("matches?" + params),
   });
+  const cache = useQueryClient();
   const review = useMutation({
     mutationFn: ({ id, state }: { id: string; state: string }) =>
-      api("matches/" + id + "/review", { state }, user.csrf),
-    onSuccess: async () => {
-      await q.refetch();
+      api<{ state: string }>("matches/" + id + "/review", { state }, user.csrf),
+    onSuccess: ({ state }, { id }) => {
+      cache.setQueryData<typeof q.data>(
+        ["pairs", params.toString()],
+        (old) =>
+          old && {
+            ...old,
+            items: old.items.map((c) => (c.id === id ? { ...c, state } : c)),
+          },
+      );
+      void cache.invalidateQueries({ queryKey: ["pairs"] });
     },
   });
   const d = run.details;
@@ -266,7 +299,18 @@ function Results({ run, user }: { run: Run; user: Profile }) {
           ))}
         </select>
       </div>
-      {review.error && <p role="alert">{review.error.message}</p>}
+      {review.variables &&
+        !q.data?.items.some((c) => c.id === review.variables?.id) &&
+        (review.error ? (
+          <p role="alert">{review.error.message}</p>
+        ) : (
+          review.isSuccess && (
+            <p role="status" className="reviewFeedback">
+              Saved decision · {review.data.state}. The pair is outside this
+              view.
+            </p>
+          )
+        ))}
       {q.error ? (
         <p role="alert">{q.error.message}</p>
       ) : !q.data ? (
@@ -286,6 +330,15 @@ function Results({ run, user }: { run: Run; user: Profile }) {
               c={c}
               semantic={d.mode.includes("MiniLM")}
               busy={review.isPending}
+              feedback={
+                review.variables?.id === c.id
+                  ? {
+                      saving: review.isPending,
+                      error: review.error?.message,
+                      decision: review.variables.state,
+                    }
+                  : undefined
+              }
               review={
                 user.role === "analyst"
                   ? undefined

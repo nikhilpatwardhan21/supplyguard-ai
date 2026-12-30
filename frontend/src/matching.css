@@ -163,3 +163,22 @@ button.pairHead:hover,
     content: "Candidate";
   }
 }
+.matching .reviewFeedback {
+  margin: 10px 0;
+  padding: 12px 14px;
+  background: #e6f6f1;
+  color: #075e53;
+  border-left: 3px solid #087565;
+  border-radius: 6px;
+}
+.matching .reviewFeedback p {
+  color: #285753;
+  margin-top: 3px;
+}
+.matching .decisions button[aria-pressed="true"] {
+  background: #07695e;
+  color: white;
+  opacity: 1;
+  cursor: default;
+  border-color: #07695e;
+}
