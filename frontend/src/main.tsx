@@ -7,6 +7,8 @@ import {
 } from "@tanstack/react-query";
 import { Quality } from "./Quality";
 import { Activity, GitCompareArrows } from "lucide-react";
+import { Approvals } from "./Approvals";
+import { ClipboardCheck } from "lucide-react";
 import { Matching } from "./Matching";
 import { BrowserRouter, NavLink, useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -349,6 +351,10 @@ function Workspace({ user }: { user: Profile }) {
             <GitCompareArrows />
             Product matching
           </NavLink>
+          <NavLink to="/approvals">
+            <ClipboardCheck />
+            Approvals
+          </NavLink>
           {user.role === "admin" && (
             <NavLink to="/members">
               <Users />
@@ -374,7 +380,9 @@ function Workspace({ user }: { user: Profile }) {
         </header>
         <article>
           <small>WORKSPACE</small>
-          {pathname === "/matching" ? (
+          {pathname === "/approvals" ? (
+            <Approvals user={user} />
+          ) : pathname === "/matching" ? (
             <Matching key={user.org_id} user={user} />
           ) : pathname === "/quality" ? (
             <Quality key={user.org_id} user={user} />

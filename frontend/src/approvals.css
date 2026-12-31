@@ -1,0 +1,140 @@
+.approvals {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.approvals h4,
+.approvals summary {
+  font-weight: 650;
+  margin: 15px 0 5px;
+}
+.approvals summary {
+  cursor: pointer;
+  color: #006759;
+}
+.approvals pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  background: #f4f7fa;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 9px 0;
+}
+.approvals .heading select {
+  width: auto;
+  max-width: 100%;
+}
+.approvals strong {
+  color: #085d54;
+  background: #e2f4ee;
+  padding: 6px 12px;
+  border-radius: 14px;
+  justify-self: start;
+}
+.caseRow,
+.fieldRow {
+  border-top: 1px solid #dae5eb;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 1fr 135px 20px;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 0;
+  width: 100%;
+  text-align: left;
+}
+.caseRow:hover {
+  background: #eff8f7;
+}
+.fieldRow {
+  grid-template-columns: 1fr 1.4fr 1.4fr;
+}
+.fieldRow.pairFields {
+  grid-template-columns: 1fr 1.2fr 1.2fr 1.4fr;
+}
+.fieldRow > * {
+  min-width: 0;
+}
+.fieldRow p {
+  font-size: 13px;
+}
+.fieldRow input {
+  padding: 9px;
+  font-size: 14px;
+}
+.fieldRow .changed {
+  background: #f2faf7;
+  border-color: #008172;
+}
+.fieldRow .conflict,
+.approvals [role="alert"] {
+  color: #af2424;
+}
+.fieldRow .missing {
+  color: #895200;
+}
+.fieldRow .agree {
+  color: #087563;
+}
+.approvals textarea {
+  display: block;
+  width: 100%;
+  border: 1px solid #bfccd5;
+  background: white;
+  border-radius: 8px;
+  padding: 10px;
+  margin-top: 6px;
+}
+.approvals .confirm {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.approvals .confirm input {
+  width: auto;
+}
+.decisionBar,
+.launch {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.approvals .secondary {
+  color: #07594e;
+  border: 1px solid #b0c5c4;
+  border-radius: 8px;
+  padding: 10px;
+}
+.approvals .secondary:hover {
+  background: #e8f7f5;
+}
+@media (max-width: 950px) {
+  .approvals .card {
+    padding: 14px;
+  }
+  .fieldRow,
+  .fieldRow.pairFields,
+  .caseRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .fieldRow > :first-child,
+  .fieldRow > :last-child {
+    grid-column: 1/-1;
+  }
+  .fieldRow:not(.pairFields) > :nth-child(2) {
+    grid-column: 1/-1;
+  }
+  .fieldRow:not(:has(input)) > span:last-child:before {
+    content: "Proposed · ";
+    font-weight: bold;
+  }
+  .fieldRow input {
+    font-size: 16px;
+  }
+  .fieldRow > div {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+}

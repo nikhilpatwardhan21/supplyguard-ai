@@ -117,4 +117,23 @@ test("compare catalogues and record a distinct pair without merging", async ({
   await expect(
     page.getByRole("button", { name: /B2.*Investigate/ }),
   ).toBeVisible();
+  await page.getByRole("button", { name: /B2.*Investigate/ }).click();
+  await click("Open investigation");
+  await expect(
+    page.getByRole("button", { name: "Approve merge" }),
+  ).toBeDisabled();
+  await expect(page.getByText("Canonical product proposal")).toBeVisible();
+  await page.screenshot({
+    path: "test-results/" + info.project.name + "-approval.png",
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  await click("Mark distinct");
+  await expect(page.locator(".approvals .heading strong")).toHaveText(
+    "Distinct",
+  );
 });

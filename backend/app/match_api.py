@@ -34,10 +34,10 @@ def records(db, org, d):
     if not 1 <= d["counts"]["accepted"] <= 2000:
         raise HTTPException(422, "Choose catalogues with 1 to 2,000 accepted products each.")
     return [
-        (r.id, product(r.payload))
+        (r.id, product(r.payload) | {"revision": r.revision})
         for r in db.execute(
             text("""
-        SELECT r.id,c.payload FROM raw_records r JOIN record_versions c ON c.raw_id=r.id AND c.revision=1
+        SELECT r.id,c.payload,c.revision FROM raw_records r JOIN record_versions c ON c.raw_id=r.id AND c.revision=(SELECT max(revision) FROM record_versions WHERE raw_id=r.id)
         WHERE r.org_id=:org AND r.version_id=:v ORDER BY r.source_key::int
     """),
             {"org": org, "v": d["version_id"]},
@@ -69,8 +69,8 @@ FROM jsonb_to_recordset(cast(:rows as jsonb)) AS t(a uuid,b uuid,score float,evi
 LIST = """SELECT c.id,c.score,c.evidence,c.model_id,c.created_at,
         coalesce(last.state,'Pending') AS state,a.payload AS source,b.payload AS target
         FROM duplicate_candidates c
-        JOIN record_versions a ON a.raw_id=cast(c.evidence->>'source' AS uuid) AND a.revision=1
-        JOIN record_versions b ON b.raw_id=cast(c.evidence->>'target' AS uuid) AND b.revision=1
+        JOIN record_versions a ON a.raw_id=cast(c.evidence->>'source' AS uuid) AND a.revision=coalesce(cast(c.evidence->>'source_revision' AS integer),1)
+        JOIN record_versions b ON b.raw_id=cast(c.evidence->>'target' AS uuid) AND b.revision=coalesce(cast(c.evidence->>'target_revision' AS integer),1)
         LEFT JOIN LATERAL (SELECT details->>'state' AS state FROM audit_events
           WHERE org_id=:org AND entity_id=c.id AND action='match.review'
           ORDER BY created_at DESC LIMIT 1) last ON true
@@ -121,8 +121,20 @@ def router(User, Db):
             if semantic
             else "Lexical heuristic"
         )
+        for key in sorted([dataset_id, body.target]):
+            db.execute(
+                text("SELECT pg_advisory_xact_lock(hashtextextended(cast(:key as text),0))"),
+                {"key": str(key)},
+            )
+        generation = db.scalar(
+            text(
+                """SELECT count(*) FROM record_versions c JOIN raw_records r ON r.id=c.raw_id WHERE r.version_id IN (:a,:b) AND c.revision>1"""
+            ),
+            {"a": a["version_id"], "b": b["version_id"]},
+        )
         key = (
             f"v1/{a['version_id']}/{b['version_id']}/{mode}/"
+            + (str(generation) + "/" if generation else "")
             + hashlib.sha256(json.dumps(model).encode()).hexdigest()
         )
         args = {"org": org, "key": key}
@@ -160,6 +172,8 @@ def router(User, Db):
                 score, label = classify(x, model)
                 src, dst = str(left[i][0]), str(right[j][0])
                 evidence = {
+                    "source_revision": lhs[i]["revision"],
+                    "target_revision": rhs[j]["revision"],
                     "source": src,
                     "target": dst,
                     "rank": rank,
@@ -248,6 +262,8 @@ def router(User, Db):
             {"id": id},
         )
         row = detail(id, user, db)
+        if row["state"] in ("Approved", "Reversed", "Rejected"):
+            raise HTTPException(409, "Review the completed decision in Approvals.")
         if row["state"] != body.state:
             audit(db, user, id, "match.review", body.model_dump())
         return {"state": body.state}

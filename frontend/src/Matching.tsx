@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { GitCompareArrows, ChevronDown } from "lucide-react";
 import { api, type Profile } from "./api";
 import "./matching.css";
+import { Launch } from "./Approvals";
 type Dataset = {
   id: string;
   name: string;
@@ -166,6 +167,7 @@ function Pair({
           </p>
           {review && (
             <>
+              <Launch kind="match" id={c.id} />
               <h4>Reviewer decision</h4>
               <div className="reviewFeedback" role="status">
                 <b>
@@ -177,9 +179,9 @@ function Pair({
                 </b>
                 <p>
                   {c.state === "Investigate"
-                    ? "Flagged for investigation. Find this pair with the Investigate status filter."
+                    ? "Flagged for investigation. Choose Open investigation to gather evidence and start review."
                     : c.state === "Merge review"
-                      ? "Flagged for merge review. Both products remain separate."
+                      ? "Flagged for merge review. Choose Open investigation to compare fields before approval."
                       : c.state === "Distinct"
                         ? "Marked as separate products."
                         : c.state === "Deferred"

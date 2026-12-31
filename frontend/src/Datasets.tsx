@@ -64,6 +64,7 @@ type RecordPage = Dataset & {
   rows: {
     line: string;
     raw: string[];
+    revision: number | null;
     normalized: Record<string, string | null> | null;
     errors: string[];
     warnings: string[];
@@ -544,7 +545,9 @@ function History({
                   : fields),
               ]}
               values={d.rows.map((r) => [
-                r.line,
+                !raw && r.revision && r.revision > 1
+                  ? r.line + " · revision " + r.revision
+                  : r.line,
                 [...r.errors, ...r.warnings].join(" · ") || "Accepted",
                 ...(raw
                   ? [

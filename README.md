@@ -1,6 +1,6 @@
 # SupplyGuard AI
 
-SupplyGuard AI is a supply chain data quality project. Phase 4 adds local product matching and side-by-side review to the ingestion and quality workflows. Stewards and admins can preview files, adjust column mappings and review import results. Analysts can search their organisation's datasets, inspect saved rows and export CSVs.
+SupplyGuard AI is a supply chain data quality project. Phase 5 adds resumable investigations, human approval and reversible record corrections to the ingestion, quality and product matching workflows. Stewards and admins can preview files, adjust column mappings and review import results. Analysts can search their organisation's datasets, inspect saved rows and export CSVs.
 
 ![SupplyGuard AI sign-in screen](docs/sign-in.png)
 
@@ -54,6 +54,12 @@ Open **Product matching**, select two Products datasets of the same origin and c
 
 See the [matching guide and results](docs/matching.md) for offline MiniLM setup, the held-out Abt–Buy benchmark and the synthetic fault report.
 
+## Investigate and approve
+
+Choose **Investigate issue** from a quality issue or **Open investigation** from an expanded product pair. Use **Approvals** to return to a saved case. Reviewers can edit proposals, request another review, reject, defer, approve or reverse a change. A product merge requires a human decision. The original upload stays available.
+
+The [investigation guide](docs/approvals.md) includes a sample CSV, a correction and reversal walkthrough, API routes and optional local Ollama setup.
+
 ## Evaluation
 
 | Task | Data | Measures |
@@ -62,7 +68,7 @@ See the [matching guide and results](docs/matching.md) for offline MiniLM setup,
 | Shipment analytics | [Historical shipment lines](https://github.com/MSadriAghdam/Supply-Chain-Prediction_Neural-Network-ML/blob/main/SCMS_Delivery_History_Dataset.csv) | Result accuracy against independent SQL references |
 | Remediation | Labelled synthetic errors | Detection accuracy, review volume and reversibility |
 
-Product matching is available. Shipment analytics and remediation are planned. Product and shipment data will stay separate. Synthetic results will be reported independently of real-data benchmarks.
+Product matching is available. Remediation is available through the approval queue. Shipment analytics is planned. Product and shipment data will stay separate. Synthetic results will be reported independently of real-data benchmarks.
 
 ## License
 

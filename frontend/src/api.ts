@@ -28,6 +28,7 @@ export async function api<T>(
       body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(
       body instanceof FormData ||
+        path.startsWith("approvals/") ||
         path.includes("/analyse") ||
         path.endsWith("/match")
         ? 180000

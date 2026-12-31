@@ -331,8 +331,8 @@ def router(User, Db):
         }[status]
         rows = (
             db.execute(
-                text(f"""SELECT r.source_key AS line,r.payload AS raw,r.errors,r.warnings,v.payload AS normalized
-            FROM raw_records r LEFT JOIN record_versions v ON r.id=v.raw_id AND v.revision=1
+                text(f"""SELECT r.source_key AS line,r.payload AS raw,r.errors,r.warnings,v.revision,v.payload AS normalized
+            FROM raw_records r LEFT JOIN record_versions v ON r.id=v.raw_id AND v.revision=(SELECT max(revision) FROM record_versions WHERE raw_id=r.id)
             WHERE r.org_id=:org AND r.version_id=:id AND {condition}
             ORDER BY r.source_key::int LIMIT 21 OFFSET :off"""),
                 {"org": user["org_id"], "id": record["version_id"], "off": offset},
@@ -380,7 +380,7 @@ def router(User, Db):
                     fields.append(key)
             writer.writerow(fields)
             for row in db.scalars(
-                text("""SELECT v.payload FROM raw_records r JOIN record_versions v ON v.raw_id=r.id AND v.revision=1
+                text("""SELECT v.payload FROM raw_records r JOIN record_versions v ON v.raw_id=r.id AND v.revision=(SELECT max(revision) FROM record_versions WHERE raw_id=r.id)
             WHERE r.org_id=:org AND r.version_id=:id ORDER BY r.source_key::int"""),
                 {"org": user["org_id"], "id": record["version_id"]},
             ):

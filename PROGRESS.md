@@ -99,3 +99,18 @@ Comparisons are synchronous and limited to 2,000 accepted rows per side. The loc
 ### Phase 4 review feedback
 
 Review requests saved correctly, but the changed status could be offscreen. The expanded pair now shows saving, success and failure feedback beside the actions. The current decision stays highlighted. A filtered list explains when a saved pair leaves the view. Rebuilt the web image and ran scripts/test-browser.ps1 on disposable data. All 12 browser tests passed, including all four decisions, reload persistence and status filtering on desktop and mobile. Verified the local web bundle and API health. Investigate and Merge review still set statuses only. Phase 5 will handle the follow-up workflows.
+
+## Phase 5 — Investigation and approval
+
+Implemented LangGraph routing with typed state, PostgreSQL checkpoints, review decisions, reversible record revisions and canonical product links. The [approval guide](docs/approvals.md) includes a worked example, API contract, recovery procedure and limitations. Approval performs optimistic version checks and locks affected records through their datasets. Metrics refresh in a separate transaction after the write commits.
+
+### Verification
+
+- Ran Ruff checks and formatting, uv lock --check --offline and python -m pip check. The Python 3.12 environment and dependency lock passed.
+- Ran python -m pytest -q --tb=short against an isolated database. All 45 tests passed. Tests include organisation boundaries, stale reviews, duplicate requests, concurrent approve versus reject, reversal, conflict acknowledgement, post-commit interruption, invalid modifications and the optional provider fallback.
+- Started two separate Python processes with the same disposable PostgreSQL database. The first saved a proposal. The second found the same thread after restart, approved the proposal and verified revision 2. The database was removed after the check.
+- Built the API and web images with Docker Compose. The frontend production build runs TypeScript and Vite. Ran scripts/test-browser.ps1 on a separate temporary stack for desktop and mobile. All 12 browser tests passed. Reviewed the comparison screenshots. The browser tests cover deferral, reload, approval, changed quality metrics, reversal and marking a pair distinct.
+
+### Limitations and next step
+
+Explanations are rule-based unless a local provider is configured. The Ollama adapter was tested using simulated responses. No live model was needed. Rejected imports must be repaired in a new upload. An approved merge links two accepted source records. There is no automatic merge. Phase 6 will add the read-only SQL analytics copilot.

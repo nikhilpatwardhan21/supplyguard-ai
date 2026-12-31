@@ -39,6 +39,8 @@ services:
       APP_PASSWORD: ${APP_PASSWORD}
       SAMPLE_DIR: /samples
       MATCH_MODELS: /models
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-50}
       SESSION_SECRET: ${SESSION_SECRET:?Missing SESSION_SECRET}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}

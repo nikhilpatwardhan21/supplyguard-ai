@@ -71,4 +71,25 @@ test("analyse a version, inspect failing records and reopen saved results", asyn
   await click("Run checks");
   await expect(page.getByRole("button", { name: "Run checks" })).toBeEnabled();
   await expect(page.locator(".runrow")).toHaveCount(2);
+  await click("Issues");
+  await page.getByRole("button", { name: /Positive price/ }).click();
+  await click("Investigate issue");
+  await expect(page.getByText("Rule-based summary")).toBeVisible();
+  await page.getByLabel("Proposed price").fill("24");
+  await page.getByLabel("Reviewer notes").fill("Checked supplier list");
+  await click("Save proposal");
+  await expect(page.getByText(/Field checks passed/)).toBeVisible();
+  await click("Defer");
+  await expect(page.locator(".approvals .heading strong")).toHaveText(
+    "Deferred",
+  );
+  await page.reload();
+  await expect(page.getByLabel("Proposed price")).toHaveValue("24");
+  await click("Approve correction");
+  await expect(page.getByText("Outcome · Approved")).toBeVisible();
+  await expect(page.getByText(/Revision 2/)).toBeVisible();
+  await fits();
+  await click("Reverse with new version");
+  await expect(page.getByText("Outcome · Reversed")).toBeVisible();
+  await expect(page.getByText(/Revision 3/)).toBeVisible();
 });

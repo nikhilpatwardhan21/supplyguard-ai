@@ -153,6 +153,7 @@ function ColumnList({ dataset, run }: { dataset: string; run: string }) {
     </section>
   );
 }
+import { Launch } from "./Approvals";
 function Evidence({ id, close }: { id: string; close: () => void }) {
   const { data: d, error } = useQuery({
     queryKey: ["evidence", id],
@@ -203,6 +204,7 @@ function Evidence({ id, close }: { id: string; close: () => void }) {
               </p>
             </>
           )}
+          <Launch kind="issue" id={id} />
           <h4>Original values</h4>
           {Array.from(
             { length: Math.max(d.headers.length, d.original.length) },

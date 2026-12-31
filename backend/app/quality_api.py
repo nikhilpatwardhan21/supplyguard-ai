@@ -42,7 +42,7 @@ def history(db, user, dataset):
 
 def read_normalized(db, user, version):
     return db.scalars(
-        text("""SELECT c.payload FROM raw_records r JOIN record_versions c ON c.raw_id=r.id AND c.revision=1
+        text("""SELECT c.payload FROM raw_records r JOIN record_versions c ON c.raw_id=r.id AND c.revision=(SELECT max(revision) FROM record_versions WHERE raw_id=r.id)
         WHERE r.org_id=:org AND r.version_id=:version ORDER BY r.source_key::int"""),
         {"org": user["org_id"], "version": version["version_id"]},
     )
@@ -135,6 +135,90 @@ def save(db, user, version, summary, profiles, issues, ids):
     return params["run"]
 
 
+def run_quality(dataset_id, settings, version, user, db):
+    if user["role"] == "analyst" or (settings is not None and user["role"] != "admin"):
+        raise HTTPException(403, "Stewards can run checks. Only admins can change rules.")
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(cast(:key as text),0))"),
+        {"key": str(dataset_id)},
+    )
+    data = get_version(db, user, dataset_id, version)
+    generation = db.scalar(
+        text(
+            "SELECT count(*) FROM record_versions c JOIN raw_records r ON c.raw_id=r.id WHERE r.version_id=:v AND c.revision>1"
+        ),
+        {"v": data["version_id"]},
+    )
+    runs = history(db, user, dataset_id)
+    cfg = settings or (Settings(**runs[0]["metrics"]["settings"]) if runs else Settings())
+    if not cfg.validate_options():
+        raise HTTPException(422, "Check weights, categories and severities.")
+    refs, snapshots = references(db, user, data, cfg)
+    if runs:
+        latest = runs[0]
+        old = latest["metrics"]
+        if (
+            latest["version"] == data["version"]
+            and old.get("generation", 0) == generation
+            and old["settings"] == cfg.model_dump()
+            and old["reference_versions"] == snapshots
+        ):
+            return latest
+    previous = {}
+    if data["domain"] == "Products" and data["version"] > 1:
+        prior = get_version(db, user, dataset_id, data["version"] - 1)
+        for row in read_normalized(db, user, prior):
+            key = (row.get("sku"),)
+            previous[key] = row if key not in previous else {}
+    records = db.execute(
+        text(
+            """SELECT id,payload FROM raw_records WHERE org_id=:org AND version_id=:vid ORDER BY source_key::int"""
+        ),
+        {"org": user["org_id"], "vid": data["version_id"]},
+    ).all()
+    if not records:
+        raise HTTPException(422, "No rows available for this version.")
+    ids, rows = zip(*records)
+    meta = data["metadata"]
+    if generation:
+        overrides = {
+            r.raw_id: r.payload
+            for r in db.execute(
+                text("""SELECT DISTINCT ON (raw_id) raw_id,c.payload
+         FROM record_versions c JOIN raw_records r ON c.raw_id=r.id WHERE r.version_id=:v AND c.revision>1
+         ORDER BY raw_id,revision DESC"""),
+                {"v": data["version_id"]},
+            )
+        }
+        for raw, row in zip(ids, rows):
+            if raw in overrides:
+                for field, column in meta["mapping"].items():
+                    row[meta["headers"].index(column)] = overrides[raw].get(field) or ""
+    summary, profiles, issues = analyse(
+        data["domain"],
+        meta["headers"],
+        meta["mapping"],
+        rows,
+        cfg,
+        data["created_at"].astimezone(UTC).date(),
+        refs,
+        previous,
+    )
+    summary.update(
+        generation=generation,
+        settings=cfg.model_dump(),
+        reference_versions=snapshots,
+        mapping=meta["mapping"],
+    )
+    run_id = save(db, user, data, summary, profiles, issues, ids)
+    return {
+        "run_id": run_id,
+        "version": data["version"],
+        "created_at": datetime.now(UTC),
+        "metrics": summary,
+    }
+
+
 def router(User, Db):
     routes = APIRouter(prefix="/api/v1", tags=["Data quality"])
 
@@ -146,63 +230,7 @@ def router(User, Db):
         user=User,
         db=Db,
     ):
-        if user["role"] == "analyst" or (settings is not None and user["role"] != "admin"):
-            raise HTTPException(403, "Stewards can run checks. Only admins can change rules.")
-        db.execute(
-            text("SELECT pg_advisory_xact_lock(hashtextextended(cast(:key as text),0))"),
-            {"key": str(dataset_id)},
-        )
-        data = get_version(db, user, dataset_id, version)
-        runs = history(db, user, dataset_id)
-        cfg = settings or (Settings(**runs[0]["metrics"]["settings"]) if runs else Settings())
-        if not cfg.validate_options():
-            raise HTTPException(422, "Check weights, categories and severities.")
-        refs, snapshots = references(db, user, data, cfg)
-        if runs:
-            latest = runs[0]
-            old = latest["metrics"]
-            if (
-                latest["version"] == data["version"]
-                and old["settings"] == cfg.model_dump()
-                and old["reference_versions"] == snapshots
-            ):
-                return latest
-        previous = {}
-        if data["domain"] == "Products" and data["version"] > 1:
-            prior = get_version(db, user, dataset_id, data["version"] - 1)
-            for row in read_normalized(db, user, prior):
-                key = (row.get("sku"),)
-                previous[key] = row if key not in previous else {}
-        records = db.execute(
-            text(
-                """SELECT id,payload FROM raw_records WHERE org_id=:org AND version_id=:vid ORDER BY source_key::int"""
-            ),
-            {"org": user["org_id"], "vid": data["version_id"]},
-        ).all()
-        if not records:
-            raise HTTPException(422, "No rows available for this version.")
-        ids, rows = zip(*records)
-        meta = data["metadata"]
-        summary, profiles, issues = analyse(
-            data["domain"],
-            meta["headers"],
-            meta["mapping"],
-            rows,
-            cfg,
-            data["created_at"].astimezone(UTC).date(),
-            refs,
-            previous,
-        )
-        summary.update(
-            settings=cfg.model_dump(), reference_versions=snapshots, mapping=meta["mapping"]
-        )
-        run_id = save(db, user, data, summary, profiles, issues, ids)
-        return {
-            "run_id": run_id,
-            "version": data["version"],
-            "created_at": datetime.now(UTC),
-            "metrics": summary,
-        }
+        return run_quality(dataset_id, settings, version, user, db)
 
     @routes.get("/datasets/{dataset_id}/health")
     def health(dataset_id: UUID, user=User, db=Db):
