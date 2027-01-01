@@ -86,6 +86,11 @@ test("steward release walkthrough", async ({ page }, info) => {
   );
   await click("Show chart");
   await expect(page.locator(".sgBar").first()).toBeVisible();
+  await expect(
+    page
+      .locator(".sgBar")
+      .filter({ hasText: "Synthetic Branch " + info.project.name }),
+  ).toContainText(/1 pair\b/);
   await page.screenshot({
     path: "test-results/" + info.project.name + "-release.png",
     fullPage: true,

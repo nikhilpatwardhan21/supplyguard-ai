@@ -146,7 +146,10 @@ function Answer({ result, user }: { result: Result; user: Profile }) {
     format(r.value, ratio) +
     (ratio || metric.unit === "money" || r.value === null
       ? ""
-      : " " + metric.unit);
+      : " " +
+        (metric.unit === "pairs" && Number(r.value) === 1
+          ? "pair"
+          : metric.unit));
   const first = rows[0];
   async function feedback(helpful: boolean) {
     try {
