@@ -5,29 +5,32 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint --only=correctness/noUnusedImports --only=correctness/noUnreachable --only=correctness/noUnusedVariables --only=suspicious/noDuplicateObjectKeys src tests && prettier --check src tests *.ts",
     "test": "playwright test",
     "format": "prettier --write src tests *.ts"
   },
   "dependencies": {
+    "@hookform/resolvers": "^5.2.0",
+    "@tanstack/react-query": "^5.85.0",
+    "lucide-react": "^0.540.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "lucide-react": "^0.540.0",
-    "@tanstack/react-query": "^5.85.0",
-    "react-router-dom": "^7.9.0",
     "react-hook-form": "^7.60.0",
-    "zod": "^4.1.0",
-    "@hookform/resolvers": "^5.2.0"
+    "react-router-dom": "^7.9.0",
+    "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "^1.55",
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/node": "^24",
     "@vitejs/plugin-react": "^5",
-    "@playwright/test": "^1.55",
-    "vite": "^7.1.0",
-    "typescript": "^5.9",
+    "prettier": "^3.6.0",
     "tailwindcss": "^4.1.0",
-    "@tailwindcss/vite": "^4.1.0",
-    "prettier": "^3.6.0"
+    "typescript": "^5.9",
+    "vite": "^7.1.0"
   }
 }

@@ -407,3 +407,9 @@ def test_empty_denominator_and_session_scope(api, analyst):
     with reader(os.environ["PGDATABASE"]).begin() as conn:
         conn.execute(text("SELECT set_config('sg.ticket',:d,true)"), {"d": ticket})
         assert conn.scalar(text("SELECT analytics.workspace()")) is None
+
+
+def test_source_question(analyst):
+    result = ask(analyst, "Which sources have unresolved duplicates?")
+    assert result["rows"] == [{"system": "Lab Products", "value": 1}]
+    assert ask(analyst, "Top five", result["id"])["rows"] == result["rows"]

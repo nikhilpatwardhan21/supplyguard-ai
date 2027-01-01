@@ -113,3 +113,7 @@ def test_catalogue_scale(api):
     assert first["more"] and len(first["items"]) == 20
     assert c.get(url + "&offset=20").json()["items"][0]["id"] != first["items"][0]["id"]
     assert all(1 <= item["evidence"]["rank"] <= 20 for item in first["items"])
+    results = c.get(url + "&search=EZXS88W").json()["items"]
+    assert any(
+        r["source"]["sku"] == "38477" and r["target"]["sku"] == "10011646" for r in results
+    )

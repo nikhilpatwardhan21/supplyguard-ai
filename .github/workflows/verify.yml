@@ -1,0 +1,57 @@
+name: Release checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      UV_PROJECT_ENVIRONMENT: ${{ github.workspace }}/.venv
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+      - name: Prepare local services
+        run: |
+          python scripts/configure.py
+          docker compose up -d --wait db
+          uv sync --project backend --frozen
+      - name: Python checks and disposable database tests
+        run: |
+          set -a
+          source .env
+          set +a
+          export DB_HOST=127.0.0.1 PGPORT=$DB_PORT API_ORIGIN=http://127.0.0.1:$API_PORT
+          source .venv/bin/activate
+          cd backend
+          ruff check . ../scripts/prepare_demo.py
+          ruff format --check . ../scripts/prepare_demo.py
+          python -m pytest -q -rs
+      - name: Browser dependencies and production build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm run build
+          npx playwright install --with-deps chromium
+      - run: docker compose build api web
+      - name: Desktop and mobile walkthroughs
+        shell: pwsh
+        run: ./scripts/test-browser.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: frontend/test-results/*.png
+          if-no-files-found: ignore
+      - if: always()
+        run: docker compose down -v

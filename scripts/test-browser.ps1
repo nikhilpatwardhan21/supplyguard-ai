@@ -19,7 +19,8 @@ try {
     Invoke-CheckStack up -d --no-build --wait api
     Invoke-CheckStack run --rm --no-deps seed
     Invoke-CheckStack up -d --no-deps --wait --no-build web
-    npm.cmd --prefix frontend test
+    $npm = if ($env:OS -eq "Windows_NT") { "npm.cmd" } else { "npm" }
+    & $npm --prefix frontend test
     if($LASTEXITCODE){throw 'Browser test failed'}
 } finally {
     docker compose -p $project down -v

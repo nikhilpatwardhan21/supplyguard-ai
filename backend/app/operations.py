@@ -283,6 +283,9 @@ def evaluation():
     result = {}
     for key, file in [("matching", "results.json"), ("copilot", "copilot.json")]:
         path = root / file
+        reference = key == "matching" and not path.exists() and os.getenv("DEMO_REFERENCE") == "1"
+        if reference:
+            path = Path(__file__).with_name("matching_reference.json")
         try:
             content = path.read_bytes()
             version = hashlib.sha256(content).hexdigest()[:12]
@@ -291,7 +294,8 @@ def evaluation():
             if key == "matching":
                 test = data["test"]
                 result[key] = {
-                    "at": stamp,
+                    "reference": reference,
+                    "at": data["recorded"] if reference else stamp,
                     "version": version,
                     "links": test["links"],
                     "hits": test["hits"],

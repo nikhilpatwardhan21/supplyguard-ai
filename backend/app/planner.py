@@ -165,6 +165,8 @@ def interpret(question, previous=None):
             "shipment_mode": "mode",
             "currency": m.currency or "currency",
         }.get(key, key)
+    elif re.search(r"\bwhich (?:sources|systems)\b", q):
+        data["group"] = "system"
     elif "monthly" in q:
         data["group"] = "month"
     elif re.search(r"\bvendors\b", q):

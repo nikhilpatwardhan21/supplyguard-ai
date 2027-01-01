@@ -60,6 +60,7 @@ type Diagnostics = {
   settings: Record<string, string | number>;
   evaluation: {
     matching?: {
+      reference?: boolean;
       version: string;
       at: string;
       links: number;
@@ -246,7 +247,8 @@ function Evaluation({ data }: { data: Diagnostics["evaluation"] }) {
       {m ? (
         <>
           <h3>
-            Abt–Buy matching · {stamp(m.at)} · {m.version}
+            Abt–Buy matching {m.reference && "(Phase 4 reference)"} ·{" "}
+            {stamp(m.at)} · {m.version}
           </h3>
           <Grid
             labels={[
