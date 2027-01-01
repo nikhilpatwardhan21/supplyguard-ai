@@ -25,7 +25,7 @@ test("steward release walkthrough", async ({ page }, info) => {
     resume = resolve;
   });
   await page.route(
-    "**/operations/overview?*",
+    /\/operations\/overview\b/,
     async (route) => {
       await pending;
       await route.continue();
@@ -37,6 +37,14 @@ test("steward release walkthrough", async ({ page }, info) => {
   resume();
   await page.getByLabel("Uploaded from").fill("2099-01-01");
   await expect(page.getByText(/No imports in this range/)).toBeVisible();
+  await page.goto("/matching");
+  const choices = page.getByLabel("Saved comparisons");
+  const depot = choices.locator("option").filter({
+    hasText: "Synthetic Depot " + info.project.name,
+  });
+  await choices.selectOption((await depot.getAttribute("value"))!);
+  await page.getByRole("button", { name: /Depot-20.*Supplier-20/ }).click();
+  await expect(page.locator(".proof")).toContainText("2400");
   await page.goto("/quality?dataset=" + ids.Depot);
   await click("Run checks");
   await expect(page.getByText("Health score")).toBeVisible();
@@ -59,6 +67,10 @@ test("steward release walkthrough", async ({ page }, info) => {
   await click("Approve correction");
   await expect(page.getByText("Outcome · Approved")).toBeVisible();
   await expect(page.getByText(/Revision 2/)).toBeVisible();
+  await expect(page.getByText(/Revision 2/)).toContainText("Health");
+  await page.goto("/operations");
+  await expect(page.getByText("workflow.approve").first()).toBeVisible();
+  await expect(page.getByText(/Abt\u2013Buy matching/)).toBeVisible();
   await page.goto("/analytics");
   const ask = async (q: string) => {
     await page.getByLabel("Business question").fill(q);
@@ -79,5 +91,5 @@ test("steward release walkthrough", async ({ page }, info) => {
     fullPage: true,
   });
   await ask("Top five");
-  await expect(page.getByRole("heading", { name: /\d+ rows/ })).toBeVisible();
+  await expect(page.locator(".sgAnswer")).toContainText("Up to 5 rows");
 });

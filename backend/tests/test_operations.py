@@ -2,7 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from conftest import login
 
-from app.operations import Scenario, estimate
+from app.operations import Scenario, estimate, evaluation
 
 BASE = "/api/v1/operations"
 
@@ -74,3 +74,15 @@ def test_replay_and_dashboard(api):
     assert all(e["duration_ms"] >= 0 and e["ended_at"] >= e["started_at"] for e in events)
     assert key not in other.get(BASE + "/diagnostics").text
     assert diagnostic["settings"]["Schema"] == "007"
+
+
+def test_reference_is_opt_in_and_never_masks_local_results(tmp_path, monkeypatch):
+    monkeypatch.setenv("EVALUATION_DIR", str(tmp_path))
+    monkeypatch.delenv("DEMO_REFERENCE", raising=False)
+    assert evaluation() == {}
+    monkeypatch.setenv("DEMO_REFERENCE", "1")
+    report = evaluation()["matching"]
+    assert report["reference"] and report["links"] == 220
+    assert report["hits"]["Hybrid"]["5"] == 220
+    (tmp_path / "results.json").write_text("{}")
+    assert evaluation() == {}
