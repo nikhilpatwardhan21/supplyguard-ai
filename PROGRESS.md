@@ -168,3 +168,16 @@ The connector is simulated. Handling metrics show elapsed time including waiting
 ### Limits and next step
 
 The clean environment reuses installed Python and Chromium tools. The public-data benchmark was not retrained. The dashboard identifies the bundled Phase 4 report. The ERP remains simulated, offline tests used the default local planner, and no external inference, production deployment or live cost validation was performed. Next, evaluate conflicting model identifiers on a new held-out sample. See [release notes](docs/release.md) and [demo scripts](docs/demo.md).
+
+## Phase 10 | Dashboard and navigation
+
+- Added a health gauge, scored dataset coverage and review counts. Single-source quality links retain the selected version. Unavailable scores remain distinct from zero. Date validation runs before a query. Reset filters clears the selection.
+- Added a list-only filter for unscanned imports, section shortcuts, source score bars and compact source cards. Grouped desktop navigation, a mobile menu and a keyboard skip link are shared across screens.
+- Preserved the existing API, score formula, tenant checks and approval workflow. The selection scopes dashboard totals and the CSV. The matching and approval links open their respective queues.
+- Restored the pinned public catalogue and shipment files with python scripts/download_data.py --cache ../work and regenerated 802 labelled synthetic faults with python scripts/seed_demo.py. Ruff lint and format checks passed. On isolated PostgreSQL, python -u -m pytest -q -rs --tb=short passed all 54 tests in 823.79 seconds.
+- Ran npm run lint, npm run typecheck, docker compose build api web and scripts/test-browser.ps1. Reviewed desktop and mobile screenshots. The first 22 browser cases passed, but a full-page mobile capture revealed that the offscreen skip link could cover a metric. Switched to clipping until focus and added keyboard regression checks.
+- After the keyboard fix, lint, type checking and the production build passed again. All 22 Playwright tests passed in 1.2 minutes, including width checks at 320, 390, 768, 1024 and 1280 pixels. Captured the synthetic demo at 1440 × 900 and 390 × 844 after scanning only Depot. The overview correctly reported 1 of 3 datasets scored, 16 records, 15 candidate pairs and 2 active issues.
+
+### Limits and next step
+
+Chromium viewport tests do not cover every browser or physical phone. Vite reported a 506.89 kB minified JavaScript chunk (160.96 kB gzip). Profile screen loading before introducing code splitting. The previews use synthetic data and the matching queue still requires a human decision.

@@ -1,3 +1,20 @@
+import {
+  ArrowUpRight,
+  ArrowRight,
+  Upload,
+  RefreshCw,
+  Download,
+  AlertTriangle,
+  ClipboardCheck,
+  Files,
+  GitCompareArrows,
+  ShieldAlert,
+  RotateCcw,
+  CalendarDays,
+  ScanLine,
+  CircleCheck,
+  ChartNoAxesColumn,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -83,6 +100,100 @@ const fmt = (v: number | null) =>
     ? "—"
     : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const stamp = (s: string) => new Date(s).toLocaleString();
+const measures = [
+  ["Active issues", "issues", "/quality", AlertTriangle, "amber"],
+  ["Pending approvals", "pending", "/approvals", ClipboardCheck, "violet"],
+  ["Candidate pairs", "candidates", "/matching", GitCompareArrows, "blue"],
+  ["Severe anomalies", "severe", "/quality", ShieldAlert, "rose"],
+] as const;
+
+function Pulse({
+  current,
+  totals,
+}: {
+  current: Version[];
+  totals: Overview["totals"];
+}) {
+  const scored = current.filter((v) => v.score != null).length;
+  const score = totals.score;
+  const only = current.length === 1 ? current[0] : undefined;
+  const quality = only
+    ? "/quality?dataset=" + only.id + "&version=" + only.version
+    : "/quality";
+  return (
+    <section aria-label="Quality summary" className="pulse">
+      <div className="healthPanel">
+        <Link
+          to={quality}
+          className="gauge"
+          aria-label={
+            score == null
+              ? "Health score unavailable"
+              : "Health score " + fmt(score) + " out of 100"
+          }
+        >
+          <svg viewBox="0 0 104 104" aria-hidden="true">
+            <circle cx="52" cy="52" r="45" />
+            {score != null && (
+              <circle
+                className="gaugeValue"
+                cx="52"
+                cy="52"
+                r="45"
+                pathLength="100"
+                strokeDasharray={Number(score) + " 100"}
+                strokeLinecap={Number(score) === 0 ? "butt" : "round"}
+              />
+            )}
+          </svg>
+          <span>
+            <strong>{fmt(score)}</strong> / 100
+          </span>
+        </Link>
+        <div>
+          <h2>Health score</h2>
+          <p>
+            {current.length === 0
+              ? "No datasets in scope"
+              : current.length === 1
+                ? scored
+                  ? "1 dataset scored"
+                  : "No score available"
+                : scored + " of " + current.length + " datasets scored"}
+          </p>
+          <Link to={quality}>
+            {scored ? "View quality" : "Open quality"} <ArrowRight size={15} />
+          </Link>
+        </div>
+        <Link
+          className="volume"
+          to={only ? "/datasets?dataset=" + only.id : "/datasets"}
+        >
+          <Files size={16} />
+          Total records <b>{fmt(totals.total)}</b>
+          <ArrowUpRight size={15} />
+        </Link>
+      </div>
+      {measures.map(([label, key, path, Icon, tone]) => (
+        <Link
+          key={key}
+          className={"measure " + tone}
+          to={path === "/quality" ? quality : path}
+        >
+          <span className="metricIcon">
+            <Icon size={20} />
+          </span>
+          <span className="metricText">
+            {label}
+            <strong>{fmt(totals[key])}</strong>
+          </span>
+          <ArrowUpRight size={16} />
+        </Link>
+      ))}
+    </section>
+  );
+}
+
 function Grid({ labels, rows }: { labels: string[]; rows: ReactNode[][] }) {
   return rows.length ? (
     <div className="opScroll" tabIndex={0}>
@@ -98,7 +209,9 @@ function Grid({ labels, rows }: { labels: string[]; rows: ReactNode[][] }) {
           {rows.map((r, i) => (
             <tr key={i}>
               {r.map((x, j) => (
-                <td key={j}>{x}</td>
+                <td data-label={labels[j]} key={j}>
+                  {x}
+                </td>
               ))}
             </tr>
           ))}
@@ -122,7 +235,10 @@ function Bars({ values }: { values: [string, number][] }) {
       ))}
     </>
   ) : (
-    <p>No findings to display.</p>
+    <p className="noFindings">
+      <CircleCheck size={17} />
+      No findings to display.
+    </p>
   );
 }
 function Impact({
@@ -155,7 +271,7 @@ function Impact({
   });
   const r = result.data;
   return (
-    <section className="opCard">
+    <section id="impact" className="opCard">
       <h2>Business impact</h2>
       <p>
         Recorded activity for the selected imports. Elapsed resolution includes
@@ -451,6 +567,7 @@ export function Operations({
   user: Profile;
   diagnostics?: boolean;
 }) {
+  const [needsScan, setNeedsScan] = useState(false);
   const [dataset, setDataset] = useState(""),
     [since, start] = useState(""),
     [until, end] = useState("");
@@ -459,11 +576,18 @@ export function Operations({
   if (since) args.set("since", since);
   if (until) args.set("until", until);
   const scope = args.toString();
+  const invalid = Boolean(since && until && since > until);
+  function reset() {
+    setDataset("");
+    start("");
+    end("");
+    setNeedsScan(false);
+  }
   const cache = useQueryClient();
   const summary = useQuery({
     queryKey: ["overview", user.org_id, scope],
     queryFn: () => api<Overview>("operations/overview?" + scope),
-    enabled: !diagnostics,
+    enabled: !diagnostics && !invalid,
   });
   const feeds = useQuery({
     queryKey: ["ops", user.org_id, user.email],
@@ -497,14 +621,26 @@ export function Operations({
   const current =
     d?.versions.filter((v, i, a) => a.findIndex((u) => u.id === v.id) === i) ??
     [];
+  const unchecked = current.filter((v) => v.issues == null);
+  const showUnchecked = needsScan && unchecked.length > 0;
+  const refreshing = summary.isFetching || feeds.isFetching || list.isFetching;
   return (
     <div className="op">
       <div className="heading">
         <h1>{diagnostics ? "Operations" : "Overview"}</h1>
         <div className="opActions">
-          <button onClick={() => cache.invalidateQueries()}>Refresh</button>
+          <button
+            className="refreshButton"
+            aria-label="Refresh"
+            disabled={refreshing}
+            onClick={() => cache.invalidateQueries()}
+          >
+            <RefreshCw size={16} />
+            {refreshing ? "Updating…" : "Refresh"}
+          </button>
           {!diagnostics && manage && (
             <Link className="opMain" to="/datasets?upload=1">
+              <Upload size={16} />
               Upload data
             </Link>
           )}
@@ -549,12 +685,15 @@ export function Operations({
         </>
       ) : (
         <>
-          <div className="opFields">
+          <div className="opFields scopeFields">
             <label>
               Dataset
               <select
                 value={dataset}
-                onChange={(e) => setDataset(e.target.value)}
+                onChange={(e) => {
+                  setNeedsScan(false);
+                  setDataset(e.target.value);
+                }}
               >
                 <option value="">All datasets</option>
                 {list.data?.map((v) => (
@@ -568,189 +707,282 @@ export function Operations({
               Uploaded from
               <input
                 type="date"
+                max={until || undefined}
                 value={since}
-                onChange={(e) => start(e.target.value)}
+                onChange={(e) => {
+                  setNeedsScan(false);
+                  start(e.target.value);
+                }}
               />
             </label>
             <label>
               Through
               <input
                 type="date"
+                min={since || undefined}
                 value={until}
-                onChange={(e) => end(e.target.value)}
+                onChange={(e) => {
+                  setNeedsScan(false);
+                  end(e.target.value);
+                }}
               />
             </label>
+            <button className="resetFilters" disabled={!scope} onClick={reset}>
+              <RotateCcw size={15} />
+              Reset filters
+            </button>
           </div>
-          {d ? (
+          {invalid ? (
+            <p role="alert">Choose an end date on or after the start date.</p>
+          ) : d ? (
             <>
-              <p>
-                Latest import per dataset in the selected UTC dates. Health is
-                the mean of available scores. A dash indicates missing evidence.
+              <Pulse current={current} totals={d.totals} />
+              <p className="scopeHint">
+                <CalendarDays size={15} /> Latest import per dataset in the
+                selected UTC dates. Health averages scored datasets. A dash
+                means unavailable.
               </p>
-              <div className="opTiles">
-                {[
-                  ["Health score", "score", "/quality"],
-                  ["Total records", "total", "/datasets"],
-                  ["Active issues", "issues", "/quality"],
-                  ["Candidate pairs", "candidates", "/matching"],
-                  ["Severe anomalies", "severe", "/quality"],
-                  ["Pending approvals", "pending", "/approvals"],
-                ].map(([label, key, path]) => (
-                  <Link
-                    key={key}
-                    to={path + (dataset ? "?dataset=" + dataset : "")}
-                  >
-                    <span>{label}</span>
-                    <strong>{fmt(d.totals[key])}</strong>
-                  </Link>
-                ))}
-              </div>
-              <section className="opCard">
+              {current.length > 0 && (
+                <div
+                  className="dashJumps"
+                  aria-label="Dashboard sections"
+                  role="group"
+                >
+                  <a href="#sources">Source health</a>
+                  <a href="#checks">Findings</a>
+                  <a href="#history">Versions</a>
+                  <a href="#jobs">Jobs</a>
+                  <a href="#impact">Business impact</a>
+                </div>
+              )}
+              <section className="opCard sourceHealth" id="sources">
                 <div className="heading">
                   <h2>Source health</h2>
-                  <a href={"/api/v1/operations/quality.csv?" + scope}>
-                    Export quality report
-                  </a>
+                  {current.length > 0 && (
+                    <a href={"/api/v1/operations/quality.csv?" + scope}>
+                      <Download size={15} /> Export quality report
+                    </a>
+                  )}
                 </div>
                 {analyse.error && <p role="alert">{analyse.error.message}</p>}
                 {!current.length ? (
-                  <p>
-                    No imports in this range.{" "}
-                    <Link to="/datasets">View datasets</Link> or{" "}
-                    <Link to="/operations">try the simulated ERP feed</Link>.
-                  </p>
-                ) : (
-                  <Grid
-                    labels={[
-                      "Dataset / source",
-                      "Status",
-                      "Rows",
-                      "Health",
-                      "Open checks",
-                    ]}
-                    rows={current.map((v) => [
-                      <Link to={"/datasets?dataset=" + v.id}>
-                        {v.name}
-                        <small>
-                          {v.source} · v{v.version} · {v.origin}
-                        </small>
-                      </Link>,
-                      v.state,
-                      fmt(v.total),
-                      fmt(v.score),
-                      <div className="opActions">
-                        <Link
-                          to={
-                            "/quality?dataset=" + v.id + "&version=" + v.version
-                          }
-                        >
-                          Inspect
+                  <div className="blankSource">
+                    <Files size={28} />
+                    <h3>
+                      {scope
+                        ? "No imports in this range."
+                        : "Start with a dataset"}
+                    </h3>
+                    {scope ? (
+                      <button onClick={reset}>Clear selection</button>
+                    ) : manage ? (
+                      <>
+                        <p>
+                          Upload a catalogue or explore three sample materials
+                          with the simulated ERP feed.
+                        </p>
+                        <Link to="/operations">
+                          Try the simulated ERP feed <ArrowRight size={15} />
                         </Link>
-                        {manage && (
+                      </>
+                    ) : (
+                      <p>
+                        Ask a steward to import a dataset for this workspace.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {unchecked.length > 0 && (
+                      <div className="scanPrompt">
+                        <ScanLine size={17} />
+                        <span>
+                          {unchecked.length}{" "}
+                          {unchecked.length === 1
+                            ? "dataset needs"
+                            : "datasets need"}{" "}
+                          a quality scan
+                        </span>
+                        {unchecked.length < current.length && (
                           <button
-                            disabled={analyse.isPending}
-                            onClick={() => analyse.mutate(v)}
+                            aria-pressed={showUnchecked}
+                            onClick={() => setNeedsScan(!showUnchecked)}
                           >
-                            {analyse.isPending &&
-                            analyse.variables?.vid === v.vid
-                              ? "Checking…"
-                              : "Analyse"}
+                            {showUnchecked ? "Show all" : "Show unscanned"}
                           </button>
                         )}
-                      </div>,
-                    ])}
-                  />
+                      </div>
+                    )}
+                    <Grid
+                      labels={[
+                        "Dataset / source",
+                        "Status",
+                        "Rows",
+                        "Health",
+                        "Open checks",
+                      ]}
+                      rows={(showUnchecked ? unchecked : current).map((v) => [
+                        <Link to={"/datasets?dataset=" + v.id}>
+                          {v.name}
+                          <small>
+                            {v.source} · v{v.version} · {v.origin}
+                          </small>
+                        </Link>,
+                        <span className={v.rejected ? "opWarn" : "opPass"}>
+                          {v.state}
+                        </span>,
+                        fmt(v.total),
+                        <span className="sourceScore">
+                          {v.score == null ? (
+                            v.issues == null ? (
+                              "Not scanned"
+                            ) : (
+                              "No score"
+                            )
+                          ) : (
+                            <>
+                              <progress
+                                max={100}
+                                value={v.score}
+                                aria-label={v.name + " health"}
+                              />
+                              {fmt(v.score)}
+                            </>
+                          )}
+                        </span>,
+                        <div className="opActions">
+                          <Link
+                            to={
+                              "/quality?dataset=" +
+                              v.id +
+                              "&version=" +
+                              v.version
+                            }
+                          >
+                            Inspect
+                          </Link>
+                          {manage && (
+                            <button
+                              disabled={analyse.isPending}
+                              onClick={() => analyse.mutate(v)}
+                            >
+                              {analyse.isPending &&
+                              analyse.variables?.vid === v.vid
+                                ? "Checking…"
+                                : "Analyse"}
+                            </button>
+                          )}
+                        </div>,
+                      ])}
+                    />
+                  </>
                 )}
               </section>
-              <div className="opPair">
-                <section className="opCard">
-                  <h2>Active rule failures</h2>
-                  <Bars values={d.rules} />
-                </section>
-                <section className="opCard">
-                  <h2>Affected suppliers</h2>
-                  <Bars values={d.suppliers} />
-                </section>
-              </div>
-              <section className="opCard">
-                <h2>Version comparison</h2>
-                <p>
-                  Change in health points from the previous version within this
-                  selection. Check population and settings before interpreting a
-                  change.
-                </p>
-                <Grid
-                  labels={[
-                    "Dataset",
-                    "Version",
-                    "Uploaded",
-                    "Rejected",
-                    "Issues",
-                    "Score",
-                    "Change",
-                    "Comparable",
-                  ]}
-                  rows={d.versions.map((v) => [
-                    v.name,
-                    v.version,
-                    stamp(v.created_at),
-                    v.rejected,
-                    fmt(v.issues),
-                    fmt(v.score),
-                    fmt(v.change),
-                    v.change === null
-                      ? "—"
-                      : v.comparable
-                        ? "Yes"
-                        : "Check scope",
-                  ])}
-                />
-              </section>
-              <section className="opCard">
-                <h2>Saved health trend</h2>
-                <Grid
-                  labels={["Scan", "Dataset", "Version", "Issues", "Health"]}
-                  rows={d.trends.map((t) => [
-                    stamp(t.created_at),
-                    t.name,
-                    t.version,
-                    fmt(t.issues),
-                    <>
-                      {t.score != null && (
-                        <progress
-                          aria-label="Health"
-                          max={100}
-                          value={t.score}
-                        />
-                      )}{" "}
-                      {fmt(t.score)}
-                    </>,
-                  ])}
-                />
-              </section>
-              <section className="opCard">
-                <div className="heading">
-                  <h2>Recent jobs</h2>
-                  <Link to="/operations">Open diagnostics</Link>
-                </div>
-                <Grid
-                  labels={["Started", "Stage", "Status", "Duration"]}
-                  rows={(info?.events ?? [])
-                    .filter(
-                      (e) =>
-                        (!dataset || e.dataset_id === dataset) &&
-                        (!since || e.started_at.slice(0, 10) >= since) &&
-                        (!until || e.started_at.slice(0, 10) <= until),
-                    )
-                    .slice(0, 5)
-                    .map((e) => [
-                      stamp(e.started_at),
-                      e.stage,
-                      e.status,
-                      fmt(e.duration_ms) + " ms",
-                    ])}
-                />
-              </section>
+              {current.length > 0 && (
+                <>
+                  <div id="checks" className="opPair">
+                    <section className="opCard">
+                      <h2>
+                        <ChartNoAxesColumn size={18} />
+                        Active rule failures
+                      </h2>
+                      <Bars values={d.rules} />
+                    </section>
+                    <section className="opCard">
+                      <h2>
+                        <Files size={18} />
+                        Affected suppliers
+                      </h2>
+                      <Bars values={d.suppliers} />
+                    </section>
+                  </div>
+                  <section id="history" className="opCard">
+                    <h2>Version comparison</h2>
+                    <p>
+                      Change in health points from the previous version within
+                      this selection. Check population and settings before
+                      interpreting a change.
+                    </p>
+                    <Grid
+                      labels={[
+                        "Dataset",
+                        "Version",
+                        "Uploaded",
+                        "Rejected",
+                        "Issues",
+                        "Score",
+                        "Change",
+                        "Comparable",
+                      ]}
+                      rows={d.versions.map((v) => [
+                        v.name,
+                        v.version,
+                        stamp(v.created_at),
+                        v.rejected,
+                        fmt(v.issues),
+                        fmt(v.score),
+                        fmt(v.change),
+                        v.change === null
+                          ? "—"
+                          : v.comparable
+                            ? "Yes"
+                            : "Check scope",
+                      ])}
+                    />
+                  </section>
+                  <section className="opCard">
+                    <h2>Saved health trend</h2>
+                    <Grid
+                      labels={[
+                        "Scan",
+                        "Dataset",
+                        "Version",
+                        "Issues",
+                        "Health",
+                      ]}
+                      rows={d.trends.map((t) => [
+                        stamp(t.created_at),
+                        t.name,
+                        t.version,
+                        fmt(t.issues),
+                        <>
+                          {t.score != null && (
+                            <progress
+                              aria-label="Health"
+                              max={100}
+                              value={t.score}
+                            />
+                          )}{" "}
+                          {fmt(t.score)}
+                        </>,
+                      ])}
+                    />
+                  </section>
+                  <section id="jobs" className="opCard">
+                    <div className="heading">
+                      <h2>Recent jobs</h2>
+                      <Link to="/operations">Open diagnostics</Link>
+                    </div>
+                    <Grid
+                      labels={["Started", "Stage", "Status", "Duration"]}
+                      rows={(info?.events ?? [])
+                        .filter(
+                          (e) =>
+                            (!dataset || e.dataset_id === dataset) &&
+                            (!since || e.started_at.slice(0, 10) >= since) &&
+                            (!until || e.started_at.slice(0, 10) <= until),
+                        )
+                        .slice(0, 5)
+                        .map((e) => [
+                          stamp(e.started_at),
+                          e.stage,
+                          e.status,
+                          fmt(e.duration_ms) + " ms",
+                        ])}
+                    />
+                  </section>
+                </>
+              )}
               <Impact user={user} totals={d.totals} />
             </>
           ) : (

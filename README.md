@@ -4,7 +4,9 @@ A purchasing team receives catalogues from different systems. One motor has no p
 
 [Demo scripts](docs/demo.md) | [Release checks and deployment](docs/release.md) | [Interview guide](docs/interview.md)
 
-![Desktop dashboard showing the simulated materials feed](docs/images/overview.png)
+![Desktop dashboard showing the synthetic motor catalogues](docs/images/overview.png)
+
+The [dashboard guide](docs/operations.md) explains score coverage, missing scans and review queues. On a phone, open **Menu** for all destinations. [View the mobile overview](docs/images/overview-mobile.png).
 
 ## Run locally
 

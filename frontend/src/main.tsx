@@ -1,6 +1,6 @@
 import { Analytics } from "./Analytics";
 import { Operations } from "./Operations";
-import { LayoutDashboard, Settings2, ChartColumn } from "lucide-react";
+import { Menu, X, LayoutDashboard, Settings2, ChartColumn } from "lucide-react";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { api, client, type Profile } from "./api";
 import "./style.css";
+import "./workspace.css";
 function Logo() {
   return (
     <div className="logo">
@@ -309,6 +310,12 @@ import { Datasets } from "./Datasets";
 import { Files } from "lucide-react";
 function Workspace({ user }: { user: Profile }) {
   const { pathname } = useLocation();
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    document
+      .querySelector(".shell nav a.active")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [pathname, expanded]);
   const health = useQuery({
     queryKey: ["status"],
     queryFn: () => api<{ pgvector: string }>("health"),
@@ -335,9 +342,28 @@ function Workspace({ user }: { user: Profile }) {
   }, [user.csrf]);
   return (
     <main className="shell">
+      <a className="skipWorkspace" href="#workspace-content">
+        Skip to content
+      </a>
       <aside>
         <Logo />
-        <nav>
+        <button
+          className="navToggle"
+          aria-expanded={expanded}
+          aria-controls="workspace-nav"
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? <X size={18} /> : <Menu size={18} />} Menu
+        </button>
+        <nav
+          id="workspace-nav"
+          aria-label="Workspace"
+          className={expanded ? "expanded" : ""}
+          onClick={(e) => {
+            if ((e.target as Element).closest("a")) setExpanded(false);
+          }}
+        >
+          <span className="navLabel">Workspace</span>
           <NavLink to="/">
             <LayoutDashboard />
             Overview
@@ -350,6 +376,7 @@ function Workspace({ user }: { user: Profile }) {
             <Files />
             Datasets
           </NavLink>
+          <span className="navLabel">Review</span>
           <NavLink to="/quality">
             <Activity />
             Data quality
@@ -358,6 +385,10 @@ function Workspace({ user }: { user: Profile }) {
             <GitCompareArrows />
             Product matching
           </NavLink>
+          <NavLink to="/approvals">
+            <ClipboardCheck /> Approvals
+          </NavLink>
+          <span className="navLabel">Insights</span>
           <NavLink to="/analytics">
             <ChartColumn />
             SQL copilot
@@ -366,10 +397,7 @@ function Workspace({ user }: { user: Profile }) {
             <Settings2 />
             Operations
           </NavLink>
-          <NavLink to="/approvals">
-            <ClipboardCheck />
-            Approvals
-          </NavLink>
+
           {user.role === "admin" && (
             <NavLink to="/members">
               <Users />
@@ -393,8 +421,7 @@ function Workspace({ user }: { user: Profile }) {
           {user.organisation}
           <span>{user.role}</span>
         </header>
-        <article>
-          <small>WORKSPACE</small>
+        <article id="workspace-content" tabIndex={-1}>
           {pathname === "/" || pathname === "/operations" ? (
             <Operations
               key={pathname + user.email}

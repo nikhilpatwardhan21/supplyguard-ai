@@ -68,7 +68,7 @@ The Compose demo uses [aggregate Phase 4 results](../backend/app/matching_refere
 
 ### Reading the screenshots
 
-The [overview](images/overview.png) shows three simulated materials and one open issue. The [desktop](images/copilot.png) and [mobile](images/mobile.png) captures include synthetic sources from the browser suite. Mobile runs second in the same temporary organisation, so its chart includes both sets. In the motor example all fourteen Depot rows have one supplier candidate. Only MX20 is the intentional match. The other thirteen are useful examples of why candidate counts overstate the number of confirmed duplicates.
+The [overview](images/overview.png) shows three synthetic motor catalogues. Only Depot has been scanned, so the score represents one dataset. Two issues remain. The [desktop](images/copilot.png) and [mobile](images/mobile.png) captures include synthetic sources from the browser suite. Mobile runs second in the same temporary organisation, so its chart includes both sets. In the motor example all fourteen Depot rows have one supplier candidate. Only MX20 is the intentional match. The other thirteen are useful examples of why candidate counts overstate the number of confirmed duplicates.
 
 ### Next improvement
 

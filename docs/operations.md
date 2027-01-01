@@ -1,5 +1,15 @@
 # Operations and business impact
 
+## Read the overview
+
+Choose a dataset and UTC upload dates, or keep all datasets selected. Reset filters clears the entire selection. The score ring uses the mean of available scores from the latest imports in scope. Check the coverage below the heading before comparing scores. An unavailable score shows a dash. Zero represents a measured value.
+
+The four review counts open the quality, matching and approval workspaces. With a single dataset in scope, the quality links include its selected version. Matching and approvals open their own queues. The upload dates apply to this dashboard.
+
+In Source health, use **Show unscanned** to find imports without a quality run. This only filters the source list. The summary and CSV still represent the full selection. Use **Analyse** as a steward or admin and **Inspect** to open a saved report. After every dataset has a scan, the list automatically shows all sources.
+
+On a phone, swipe the navigation strip or open **Menu** to see all destinations. Source rows become cards so actions remain visible. Keyboard users can tab to **Skip to content**. The dashboard section links jump to findings, versions, jobs and business impact.
+
 ## Five-minute walkthrough
 
 1. Sign in as a steward. Overview shows the latest import per dataset in the selected UTC upload dates. Use **Data sources** to register a source or **Upload data** to import a file.

@@ -11,3 +11,8 @@ Each phase ends with a working demonstration and repeatable checks.
 - [x] **6. SQL copilot** Compile validated plans, run read-only analytics and compare results against independent reference queries. Test follow-ups and access controls.
 - [x] **7. Operations** Demonstrate pipeline diagnostics, exports and estimates with explicit cost assumptions.
 - [x] **8. Release checks** Exercise the complete demo from a fresh checkout. Publish measured results, setup instructions and limitations.
+
+## Follow-up phases
+
+- [x] **9. Learning guide** Document the eight-phase walkthrough in a separate local PDF.
+- [x] **10. Dashboard and navigation** Show health coverage, surface unscanned imports and make review controls usable on narrow screens.

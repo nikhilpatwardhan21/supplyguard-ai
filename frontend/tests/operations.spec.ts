@@ -46,10 +46,39 @@ test("overview, negative estimate, ERP recovery, scan and report", async ({
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
+  const skip = link("Skip to content");
+  await expect(skip).toHaveCSS("clip-path", "inset(50%)");
+  await skip.focus();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#workspace-content")).toBeFocused();
+  await expect(skip).toHaveCSS("clip-path", "inset(50%)");
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: "test-results/" + info.project.name + "-overview.png",
     fullPage: true,
   });
+  const summary = page.getByRole("region", { name: "Quality summary" });
+  await expect(summary).toContainText("1 dataset scored");
+  await expect(summary).toContainText("97.62");
+  await expect(
+    summary.getByRole("link", { name: /Active issues/ }),
+  ).toHaveAttribute("href", /quality\?dataset=.+&version=1/);
+  await page.getByLabel("Uploaded from").fill("2099-01-01");
+  await expect(page.getByText("No imports in this range.")).toBeVisible();
+  await page.getByLabel("Through").fill("2098-01-01");
+  await expect(page.getByRole("alert")).toContainText("Choose an end date");
+  await button("Reset filters").click();
+  await expect(page.getByLabel("Uploaded from")).toHaveValue("");
+  await expect(page.getByLabel("Through")).toHaveValue("");
+  await expect(
+    page.getByRole("combobox", { name: "Dataset", exact: true }),
+  ).toHaveValue("");
+  await expect(summary).toBeVisible();
+  if (info.project.name === "mobile") {
+    await button("Menu").click();
+    await expect(button("Menu")).toHaveAttribute("aria-expanded", "true");
+  }
   await link("SQL copilot").click();
   await page.getByLabel("Dataset scope").selectOption({
     label: "Simulated ERP - Materials · Simulated ERP / Materials",
@@ -118,4 +147,86 @@ test("copilot charts keep dataset scope and switch back to the table", async ({
   await button("Ask").click();
   await button("Show chart").click();
   await expect(page.locator(".sgBar")).toHaveCount(2);
+});
+
+test("mixed scan coverage and mobile source actions", async ({
+  page,
+}, info) => {
+  const scanned = {
+    id: "scanned",
+    name: "Simulated ERP - Materials",
+    source: "Simulated ERP",
+    origin: "Synthetic",
+    version: 1,
+    state: "Imported",
+    total: 3,
+    rejected: 0,
+    created_at: "2026-12-01T12:00:00Z",
+    change: null,
+    score: 97.62,
+    issues: 1,
+  };
+  await page.route("**/operations/overview**", (route) =>
+    route.fulfill({
+      json: {
+        versions: [
+          scanned,
+          {
+            ...scanned,
+            id: "waiting",
+            name: "Warehouse catalogue",
+            score: null,
+            issues: null,
+          },
+        ],
+        rules: [["Missing value", 1]],
+        suppliers: [],
+        trends: [],
+        totals: {
+          score: 97.62,
+          issues: 1,
+          total: 6,
+          pending: 0,
+          candidates: 0,
+          severe: 0,
+        },
+      },
+    }),
+  );
+  await page.goto("/");
+  await page.getByLabel("Email address").fill("analyst@north.example.com");
+  await page.locator("#password").fill(process.env.DEMO_PASSWORD!);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Sign in").click();
+  await expect(page.getByText("1 of 2 datasets scored")).toBeVisible();
+  await expect(button("Analyse")).toHaveCount(0);
+  await button("Show unscanned").click();
+  await expect(page.locator(".sourceHealth")).not.toContainText(
+    "Simulated ERP - Materials",
+  );
+  await button("Show all").click();
+  await expect(page.locator(".sourceHealth")).toContainText(
+    "Simulated ERP - Materials",
+  );
+
+  await expect(page.locator(".sourceHealth")).toContainText(
+    "Warehouse catalogue",
+  );
+  await page
+    .getByRole("link", { name: "Business impact", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Business impact" }),
+  ).toBeInViewport();
+  for (const width of info.project.name === "mobile"
+    ? [320, 390]
+    : [768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 820 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+  }
 });

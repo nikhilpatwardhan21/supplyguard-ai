@@ -1,0 +1,641 @@
+/* Shared navigation and overview */
+.shell {
+  background: #f3f6fa;
+  grid-template-columns: 232px minmax(0, 1fr);
+}
+.shell aside {
+  background: #0b2335;
+  padding: 25px 15px;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: auto;
+}
+.shell aside .logo {
+  font-size: 21px;
+}
+.shell nav {
+  margin: 6px 0 28px;
+}
+.shell nav a {
+  padding: 10px 14px;
+  gap: 12px;
+  margin: 3px 0;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+.shell nav a:hover {
+  background: #183a4e;
+  color: white;
+}
+.shell nav a.active {
+  background: #12474b;
+  color: #90f5da;
+  box-shadow: inset 3px 0 #55dcc0;
+  font-weight: 650;
+}
+.navLabel {
+  display: block;
+  padding: 23px 14px 7px;
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: #94b1c3;
+  font-weight: 700;
+}
+.shell nav svg {
+  height: 20px;
+}
+.navToggle {
+  display: none;
+}
+.skipWorkspace {
+  position: fixed;
+  top: 10px;
+  left: 12px;
+  background: white;
+  color: #075952;
+  z-index: 9;
+  padding: 12px;
+}
+.skipWorkspace:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.shell header {
+  height: 62px;
+  padding: 0 4%;
+  font-size: 15px;
+}
+.shell article {
+  margin: 26px auto 44px;
+  width: 92%;
+  max-width: 1290px;
+}
+.shell article:focus {
+  outline: none;
+}
+.shell .workspace h1 {
+  font-size: 31px;
+  letter-spacing: -1px;
+  margin: 4px 0;
+}
+.op .opActions :is(button, .opMain),
+.sourceHealth a,
+.op .resetFilters,
+.opPair h2,
+.op .scopeHint,
+.noFindings,
+.scanPrompt,
+.op .volume,
+.healthPanel div a,
+.blankSource a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.op .opActions .refreshButton,
+.op .resetFilters {
+  background: white;
+  border: 1px solid #d1dfe7;
+  color: #324e61;
+}
+.op a.opMain {
+  background: #00766d;
+  padding: 11px 16px;
+}
+.op .opActions .refreshButton:hover,
+.op .resetFilters:enabled:hover,
+.op a.opMain:hover {
+  background: #005e58;
+  color: white;
+}
+.op button:disabled {
+  cursor: default;
+}
+.op .scopeFields {
+  grid-template-columns: minmax(180px, 2.1fr) repeat(2, minmax(155px, 1fr)) auto;
+  align-items: end;
+  margin: 20px 0;
+  gap: 14px;
+}
+.op .scopeFields label,
+.op .scopeFields button {
+  margin: 0;
+}
+.op .scopeFields :is(input, select, button) {
+  height: 42px;
+  border-color: #cfdae4;
+  border-radius: 9px;
+}
+.op .scopeFields button {
+  font-size: 13px;
+  justify-content: center;
+}
+.op .resetFilters:disabled {
+  background: transparent;
+  color: #52687a;
+}
+.pulse {
+  display: grid;
+  grid-template-columns: 1.32fr 1fr 1fr;
+  gap: 14px;
+  grid-template-rows: repeat(2, 1fr);
+  font-variant-numeric: tabular-nums;
+}
+.healthPanel,
+.measure,
+.op .opCard {
+  border-radius: 16px;
+  box-shadow:
+    0 3px 9px #15395a05,
+    0 1px 2px #15395a05;
+}
+.healthPanel {
+  grid-row: span 2;
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 8px 14px;
+  background: linear-gradient(115deg, #10334a, #0a494b);
+  color: white;
+  padding: 16px 20px 12px;
+}
+.healthPanel .gauge {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+.gauge svg,
+.gauge span {
+  grid-area: 1/1;
+}
+.gauge svg {
+  width: 100%;
+  max-width: 124px;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: #ffffff26;
+  stroke-width: 7;
+}
+.gauge .gaugeValue {
+  stroke: #65ebc8;
+}
+.gauge span {
+  text-align: center;
+  color: #c4e3e6;
+  font-size: 11px;
+}
+.gauge strong {
+  display: block;
+  color: white;
+  font-size: clamp(18px, 1.8vw, 27px);
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+}
+.op .healthPanel h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.op .healthPanel p {
+  color: #c8e0e6;
+  font-size: 12px;
+  margin: 6px 0 13px;
+}
+.op .healthPanel div a {
+  color: #88f5d6;
+  font-size: 13px;
+}
+.op .healthPanel a:hover {
+  text-decoration: underline;
+}
+.op .volume {
+  grid-column: 1/-1;
+  border-top: 1px solid #ffffff36;
+  padding-top: 11px;
+  color: #dcf2f1;
+  font-size: 13px;
+  font-weight: 500;
+}
+.volume b {
+  margin-left: auto;
+  color: white;
+  font-size: 16px;
+}
+.measure {
+  background: white;
+  display: flex;
+  align-items: center;
+  border: 1px solid #dbe5ed;
+  gap: 14px;
+  padding: 17px 18px;
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+.op .measure:hover {
+  border-color: #008779;
+  box-shadow: 0 3px 14px #26796512;
+}
+.measure > svg {
+  margin-left: auto;
+  align-self: flex-start;
+  color: #637d91;
+}
+.metricIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  flex-shrink: 0;
+}
+.amber .metricIcon {
+  background: #fff2df;
+  color: #ac5506;
+}
+.violet .metricIcon {
+  background: #efecff;
+  color: #6546b1;
+}
+.blue .metricIcon {
+  background: #e8f1ff;
+  color: #275eac;
+}
+.rose .metricIcon {
+  background: #ffebed;
+  color: #b43f51;
+}
+.metricText {
+  font-size: 13px;
+  font-weight: 550;
+  color: #536778;
+}
+.metricText strong {
+  display: block;
+  font-size: 27px;
+  color: #132e43;
+  line-height: 1.2;
+  margin-top: 4px;
+}
+.op .scopeHint {
+  font-size: 12px;
+  color: #536b7e;
+  margin: 13px 0;
+}
+.scopeHint svg {
+  flex-shrink: 0;
+}
+.dashJumps {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid #d5e0e9;
+  overflow: auto;
+  white-space: nowrap;
+}
+.op .dashJumps a {
+  padding: 10px 0 12px;
+  color: #4c6274;
+  font-size: 13px;
+}
+.op .dashJumps a:hover,
+.op .dashJumps a:focus-visible {
+  color: #007068;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.op [id] {
+  scroll-margin-top: 16px;
+}
+.op .opCard {
+  padding: 20px 22px;
+}
+.op .opCard h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.op .heading h2 {
+  margin: 0;
+}
+.op .opScroll {
+  margin: 16px 0 0;
+  border-radius: 9px;
+}
+.opScroll tbody tr:hover {
+  background: #f6fbfa;
+}
+.opScroll tr:last-child td {
+  border-bottom: 0;
+}
+.opScroll th {
+  background: #f2f6f9;
+  letter-spacing: 0.12px;
+}
+.opScroll :is(td, th) {
+  padding: 12px;
+}
+.op .sourceHealth td:first-child a {
+  display: block;
+  white-space: normal;
+  min-width: 145px;
+}
+.sourceScore {
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.op progress {
+  appearance: none;
+  border: none;
+  background: #e6eef2;
+  height: 7px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.op progress::-webkit-progress-bar {
+  background: #e6eef2;
+}
+.op progress::-webkit-progress-value {
+  background: #129884;
+  border-radius: 8px;
+}
+.op progress::-moz-progress-bar {
+  background: #129884;
+}
+.scanPrompt {
+  background: #edf5ff;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  color: #204f77;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.op .scanPrompt button {
+  margin-left: auto;
+  background: white;
+  color: #19557e;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.blankSource {
+  text-align: center;
+  padding: 22px 0;
+}
+.blankSource > svg {
+  margin: auto;
+  color: #007967;
+}
+.blankSource h3 {
+  margin: 10px 0;
+}
+.opPair svg {
+  color: #147568;
+}
+.op .noFindings {
+  display: flex;
+  min-height: 52px;
+  color: #5c7281;
+}
+@media (max-width: 1200px) {
+  .healthPanel {
+    padding: 14px;
+    gap: 8px;
+  }
+  .measure {
+    padding: 14px;
+    gap: 10px;
+  }
+  .metricIcon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .measure > svg {
+    display: none;
+  }
+}
+@media (max-width: 1040px) {
+  .pulse {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    gap: 10px;
+  }
+  .healthPanel {
+    grid-column: 1/-1;
+    grid-row: auto;
+    grid-template-columns: 96px 1fr 1fr;
+    grid-template-rows: auto;
+    gap: 14px;
+  }
+  .op .volume {
+    grid-column: auto;
+    border: none;
+    border-left: 1px solid #ffffff36;
+    padding: 14px;
+  }
+  .op .scopeFields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .op .scopeFields label:first-child {
+    grid-column: 1/-1;
+  }
+  .op .scopeFields button {
+    grid-column: 1/-1;
+    justify-self: start;
+    height: 34px;
+  }
+  .op .scopeFields button:disabled {
+    display: none;
+  }
+  .sourceHealth .opScroll {
+    max-height: 490px;
+  }
+  .sourceHealth :is(table, tbody, tr, td) {
+    display: block;
+    white-space: normal;
+  }
+  .sourceHealth thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .sourceHealth tr {
+    border: 1px solid #dae5eb;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+  }
+  .sourceHealth td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 0;
+    border: 0;
+  }
+  .sourceHealth td:first-child {
+    border-bottom: 1px solid #e5edf1;
+    padding-bottom: 10px;
+    margin-bottom: 5px;
+  }
+  .sourceHealth td:not(:first-child)::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: #51677a;
+  }
+}
+@media (max-width: 760px) {
+  .shell aside {
+    position: relative;
+    overflow: visible;
+    height: auto;
+    padding: 14px 14px 8px;
+  }
+  .shell aside .logo {
+    margin: 0;
+    font-size: 18px;
+    gap: 6px;
+  }
+  .shell aside .logo svg {
+    width: 21px;
+  }
+  .navToggle {
+    position: absolute;
+    top: 12px;
+    right: 103px;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 6px;
+    font-size: 13px;
+  }
+  .shell footer {
+    top: 12px;
+    right: 12px;
+    font-size: 13px;
+  }
+  .shell nav {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 5px;
+    margin: 12px 0 0;
+    scrollbar-width: thin;
+  }
+  .shell nav a {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 9px 10px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .shell nav.expanded {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .shell nav.expanded a {
+    white-space: normal;
+  }
+  .shell nav .navLabel {
+    display: none;
+  }
+  .shell header {
+    height: 46px;
+    font-size: 13px;
+  }
+  .shell article {
+    margin: 15px auto 30px;
+  }
+  .shell .workspace h1 {
+    font-size: 25px;
+  }
+  .op .opCard {
+    padding: 16px;
+  }
+  .op > .heading .opActions {
+    gap: 6px;
+  }
+  .op > .heading .opActions :is(button, .opMain) {
+    font-size: 12px;
+    padding: 9px;
+    gap: 5px;
+  }
+  .op .scopeFields {
+    margin: 12px 0;
+    gap: 10px;
+  }
+  .op .scopeFields input {
+    padding: 9px 6px;
+    font-size: 13px;
+  }
+  .healthPanel {
+    grid-template-columns: 90px 1fr;
+    gap: 8px 18px;
+    padding: 12px 18px;
+  }
+  .op .volume {
+    grid-column: 1/-1;
+    border: none;
+    border-top: 1px solid #ffffff36;
+    padding: 8px 0 0;
+  }
+  .metricText {
+    font-size: 12px;
+  }
+  .metricText strong {
+    font-size: 22px;
+  }
+  .measure {
+    padding: 11px 9px;
+    gap: 8px;
+  }
+  .metricIcon {
+    width: 28px;
+    height: 30px;
+  }
+  .metricIcon svg {
+    width: 17px;
+  }
+  .dashJumps {
+    gap: 0 15px;
+    flex-wrap: wrap;
+    padding-bottom: 6px;
+  }
+  .op .dashJumps a {
+    font-size: 12px;
+    padding: 6px 0;
+  }
+  .op .scopeHint {
+    font-size: 11px;
+  }
+  .op .opCard h2 {
+    font-size: 16px;
+  }
+  .op .sourceHealth .heading a {
+    font-size: 12px;
+  }
+}
+@media (max-width: 355px) {
+  .navToggle {
+    right: 86px;
+  }
+  .shell aside .logo {
+    font-size: 15px;
+  }
+  .shell aside .logo svg {
+    display: none;
+  }
+  .shell nav.expanded a {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .metricIcon {
+    display: none;
+  }
+}
