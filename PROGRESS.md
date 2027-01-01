@@ -147,3 +147,24 @@ Migration 007 records stage outcomes separately from business transactions. The 
 ### Limitations and next step
 
 The connector is simulated. Handling metrics show elapsed time including waiting because active labour time is unavailable. Estimated savings depend on user assumptions. Diagnostics are best effort during a database outage. Evaluation panels require locally generated benchmark files. Phase 8 covers release verification.
+
+## Phase 8 | Release verification
+
+### Delivered
+
+- Fixed the offline planner so "Which sources have unresolved duplicates?" groups candidate counts by system. Verified the expected source, value and Top five follow-up against a small independent fixture.
+- Added a local steward demo that submits three clearly named synthetic catalogues through the API. The browser test repeats preparation, exercises pending and empty screens, finds the price outlier and missing value, approves a correction, checks revision 2 and audit history, then inspects query output and a chart.
+- Added an opt-in, clearly labelled Phase 4 matching reference for the Compose demo. Local evaluation files take priority. No model, downloaded labels, raw data or account secrets are shipped.
+- Added a GitHub Actions workflow, locked frontend linter, deployment guide, architecture and data model, benchmark context, screenshots, two timed demo scripts, 25 interview questions with answers and five evidence-based resume bullets.
+
+### Local verification
+
+- From backend with the project Python 3.12 environment, ran ruff check . ../scripts/prepare_demo.py and ruff format --check . ../scripts/prepare_demo.py. Passed after sorting imports and formatting the demo helper.
+- Ran python -u -m pytest -q --tb=short -s with local samples, embeddings and ranker on a disposable database. 53 passed in 594.82 seconds. The full catalogue comparison produced 21,620 pairs and included the public EZXS88W link. The offline question suite recorded 70 cases, supported accuracy 100%, median 90.61 ms and p95 221.22 ms on this machine. No paid inference was used.
+- Repeated python -m pytest -q -rs --tb=short in a clean local clone with the existing Python environment and a fresh test database. 43 passed, 10 sample-dependent tests skipped. After adding a reference-report test, python -m pytest -q tests/test_operations.py passed all 3 tests including that new case. The full and targeted runs together cover 54 distinct passing tests.
+- Ran npm ci in the clean frontend, npm run lint, npm run typecheck and npm run build. The build succeeded with Zod annotation warnings and a chunk just above 500 kB. Verified docker compose build api web. The first scripts/test-browser.ps1 run passed all 20 Chromium cases in 2.7 minutes on isolated storage. Inspected the dashboard and SQL screenshots at desktop and mobile sizes. Verified local Markdown links.
+- A clean local clone with generated development settings and no downloaded data or model built both images and passed all 20 browser tests in 52.8 seconds, including the additional side-by-side MX20 supplier price assertion. Screenshot inspection revealed a plural label for single pairs. Added a singular-label regression check. The final clean build passed frontend lint, type checks, production bundling and all 20 Playwright tests in 47.6 seconds. Rechecked both screenshots.
+
+### Limits and next step
+
+The clean environment reuses installed Python and Chromium tools. The public-data benchmark was not retrained. The dashboard identifies the bundled Phase 4 report. The ERP remains simulated, offline tests used the default local planner, and no external inference, production deployment or live cost validation was performed. Next, evaluate conflicting model identifiers on a new held-out sample. See [release notes](docs/release.md) and [demo scripts](docs/demo.md).

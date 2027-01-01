@@ -10,4 +10,4 @@ Each phase ends with a working demonstration and repeatable checks.
 - [x] **5. Remediation** Resume an interrupted investigation, review evidence and apply a versioned correction exactly once.
 - [x] **6. SQL copilot** Compile validated plans, run read-only analytics and compare results against independent reference queries. Test follow-ups and access controls.
 - [x] **7. Operations** Demonstrate pipeline diagnostics, exports and estimates with explicit cost assumptions.
-- [ ] **8. Release checks** Exercise the complete demo from a fresh checkout. Publish measured results, setup instructions and limitations.
+- [x] **8. Release checks** Exercise the complete demo from a fresh checkout. Publish measured results, setup instructions and limitations.

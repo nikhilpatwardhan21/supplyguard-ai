@@ -1,8 +1,10 @@
 # SupplyGuard AI
 
-SupplyGuard AI is a supply chain data quality project. Phase 7 opens on a health dashboard and adds pipeline diagnostics, simulated ERP imports and an editable business impact estimate. Phase 6 added a read-only SQL copilot for product quality, investigations, procurement and shipment performance. Phase 5 introduced resumable investigations, human approval and reversible record corrections to the ingestion, quality and product matching workflows. Stewards and admins can preview files, adjust column mappings and review import results. Analysts can search their organisation's datasets, inspect saved rows and export CSVs.
+A purchasing team receives catalogues from different systems. One motor has no price. Another appears under two part numbers. SupplyGuard helps a steward compare the records, document a correction and check the result. Analysts can ask questions in plain English and inspect the read-only SQL behind each answer.
 
-![SupplyGuard AI sign-in screen](docs/sign-in.png)
+[Demo scripts](docs/demo.md) | [Release checks and deployment](docs/release.md) | [Interview guide](docs/interview.md)
+
+![Desktop dashboard showing the simulated materials feed](docs/images/overview.png)
 
 ## Run locally
 
@@ -10,7 +12,10 @@ With Python and Docker Compose installed, use PowerShell at the repository root.
 
 ```powershell
 .\scripts\start.ps1 -Seed
+python scripts/prepare_demo.py
 ```
+
+The optional second command creates three labelled synthetic product catalogues and two comparisons. Sign in as the steward to [walk through the example](docs/demo.md).
 
 Open [SupplyGuard](http://127.0.0.1:5180) or [API documentation](http://127.0.0.1:8018/docs). Find the generated DEMO_PASSWORD in your local .env file. The seed command is development-only and preserves existing accounts.
 
@@ -46,6 +51,25 @@ Open **Data quality**, select a dataset version and choose **Run checks** as an 
 
 ## Architecture
 
+```mermaid
+flowchart LR
+  F[CSV or workbook] --> I[Preview and map]
+  E[Simulated ERP] --> I
+  I --> V[(PostgreSQL versions)]
+  V --> Q[Rules and anomalies]
+  V --> M[Candidate ranking]
+  Q --> R[Investigation]
+  M --> R
+  R --> H{Human review}
+  H -->|Approve| A[New revision and audit]
+  H -->|Reject or defer| D[Saved decision]
+  A --> V
+  V --> B[Health dashboard]
+  V --> W[Scoped analytics views]
+  U[Question] --> P[Validated plan] --> S[Read-only SQL]
+  S --> W --> C[Table and chart]
+```
+
 React and TypeScript run behind nginx with a same-origin FastAPI API. SQLAlchemy uses a restricted PostgreSQL role. Alembic creates the domain schema, pgvector extension and row policies. Passwords use Argon2id. Sessions use HttpOnly cookies, expiring server-side records and CSRF tokens. No external AI credentials are required.
 
 - [Setup, tests and troubleshooting](docs/development.md)
@@ -76,7 +100,9 @@ Sign in and open **SQL copilot**. Try **Missing price rate by system** after imp
 | Shipment analytics | [Historical shipment lines](https://github.com/MSadriAghdam/Supply-Chain-Prediction_Neural-Network-ML/blob/main/SCMS_Delivery_History_Dataset.csv) | Result accuracy against independent SQL references |
 | Remediation | Labelled synthetic errors | Detection accuracy, review volume and reversibility |
 
-Product matching is available. Remediation is available through the approval queue. Shipment analytics is available through the offline SQL copilot. Product and shipment data will stay separate. Synthetic results will be reported independently of real-data benchmarks.
+The [held-out matching study](docs/matching.md) found 220 of 220 links within five hybrid suggestions. The forest scored 87.44% end-to-end F1. Review remains mandatory. The [release report](docs/release.md) separates public catalogue results, synthetic fault checks and the offline question suite.
+
+[Desktop SQL example](docs/images/copilot.png) | [Mobile SQL example](docs/images/mobile.png)
 
 ## License
 
