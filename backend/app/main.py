@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app import ingestion, match_api, quality_api, security, workflow
+from app import analytics, ingestion, match_api, quality_api, security, workflow
 from app.db import engine
 
 app = FastAPI(title="SupplyGuard AI", version="0.1.0")
@@ -79,6 +79,7 @@ def current(request: Request, db=Db):
 
 
 User = Depends(current)
+app.include_router(analytics.router(User, Db))
 app.include_router(ingestion.router(User, Db))
 app.include_router(quality_api.router(User, Db))
 app.include_router(match_api.router(User, Db))

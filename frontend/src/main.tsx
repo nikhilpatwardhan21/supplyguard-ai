@@ -1,3 +1,5 @@
+import { Analytics } from "./Analytics";
+import { ChartColumn } from "lucide-react";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -351,6 +353,10 @@ function Workspace({ user }: { user: Profile }) {
             <GitCompareArrows />
             Product matching
           </NavLink>
+          <NavLink to="/analytics">
+            <ChartColumn />
+            SQL copilot
+          </NavLink>
           <NavLink to="/approvals">
             <ClipboardCheck />
             Approvals
@@ -380,7 +386,9 @@ function Workspace({ user }: { user: Profile }) {
         </header>
         <article>
           <small>WORKSPACE</small>
-          {pathname === "/approvals" ? (
+          {pathname === "/analytics" ? (
+            <Analytics key={user.email} user={user} />
+          ) : pathname === "/approvals" ? (
             <Approvals user={user} />
           ) : pathname === "/matching" ? (
             <Matching key={user.org_id} user={user} />

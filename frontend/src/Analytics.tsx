@@ -1,0 +1,316 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api, type Profile } from "./api";
+import "./analytics.css";
+
+type Metric = {
+  unit: string;
+  view: string;
+  definition: string;
+  grain: string;
+  limitations: string;
+  dimensions: string[];
+};
+type Plan = {
+  metric: string;
+  group: string;
+  limit: number;
+  filters: Record<string, string>;
+  start?: string;
+  end?: string;
+};
+type Row = Record<string, string | number | null>;
+type Result = {
+  state: "answered";
+  id: string;
+  metric: Metric;
+  plan: Plan;
+  rows: Row[];
+  sql: string;
+  parameters: Row;
+  duration_ms: number;
+};
+type History = { id: string; plan: Plan; created_at: string };
+const label = (s: string) => s.replaceAll("_", " ");
+const examples = [
+  "Missing price rate by system",
+  "Freight by country",
+  "Monthly procurement spend",
+  "Which vendors have at least 20 shipments and more than 15% late deliveries?",
+];
+function format(v: Row[string], ratio = false) {
+  if (v === null) return "—";
+  return typeof v === "number"
+    ? new Intl.NumberFormat("en-US", {
+        style: ratio ? "percent" : "decimal",
+        maximumFractionDigits: ratio ? 2 : 4,
+      }).format(v)
+    : v;
+}
+function download(rows: Row[]) {
+  const keys = Object.keys(rows[0]);
+  function escape(v: Row[string]) {
+    let s = String(v ?? "");
+    if (
+      typeof v === "string" &&
+      (/^\s*[=+\-@＝＋－＠]/.test(s) || /^[\t\r\n]/.test(s))
+    )
+      s = "'" + s;
+    return '"' + s.replaceAll('"', '""') + '"';
+  }
+  const csv = [keys, ...rows.map((r) => keys.map((k) => r[k]))]
+    .map((row) => row.map(escape).join(","))
+    .join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([csv], { type: "text/csv;charset=utf-8" }),
+  );
+  a.download = "supplyguard.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function Answer({ result, user }: { result: Result; user: Profile }) {
+  const { rows, metric, plan } = result;
+  const [vote, setVote] = useState("");
+  const keys = Object.keys(rows[0] ?? {});
+  const ratio = metric.unit === "ratio";
+  const groups = (r: Row) =>
+    [...new Set([plan.group, "currency", "freight_currency"])]
+      .filter((k) => k && k in r)
+      .map((k) => format(r[k]))
+      .join(" · ");
+  const max = Math.max(...rows.map((r) => Math.abs(Number(r.value))));
+  const value = (r: Row) =>
+    format(r.value, ratio) +
+    (ratio || metric.unit === "money" || r.value === null
+      ? ""
+      : " " + metric.unit);
+  const first = rows[0];
+  async function feedback(helpful: boolean) {
+    try {
+      await api("analytics/" + result.id + "/feedback", { helpful }, user.csrf);
+      setVote("Feedback saved.");
+    } catch {
+      setVote("Could not save feedback. Please try again.");
+    }
+  }
+  return (
+    <section className="sgAnswer" aria-live="polite">
+      <span>
+        {label(plan.metric)} · {result.duration_ms} ms · Up to {plan.limit} rows
+      </span>
+      <h2>
+        {!first
+          ? "No matching groups"
+          : first.value === null
+            ? "No usable value for this group"
+            : (groups(first) ? groups(first) + " · " : "") + value(first)}
+      </h2>
+      {rows.length > 1 && (
+        <p>First result in the selected order. Showing {rows.length} groups.</p>
+      )}
+      <p>
+        {metric.definition} {metric.limitations}
+      </p>
+      {rows.length > 1 &&
+        max > 0 &&
+        metric.unit !== "money" &&
+        rows.slice(0, 10).map((r, i) => (
+          <div className="sgBar" key={i}>
+            <span>{groups(r)}</span>
+            <div>
+              <b
+                style={{ width: (100 * Math.abs(Number(r.value))) / max + "%" }}
+              />
+            </div>
+            <strong>{value(r)}</strong>
+          </div>
+        ))}
+      {rows.length > 10 && max > 0 && metric.unit !== "money" && (
+        <small>Chart shows the first ten rows.</small>
+      )}
+      {first && (
+        <>
+          <div className="sgScroll">
+            <table>
+              <thead>
+                <tr>
+                  {keys.map((k) => (
+                    <th key={k}>
+                      {k === "value" ? label(plan.metric) : label(k)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={i}>
+                    {keys.map((k) => (
+                      <td key={k}>{format(r[k], ratio && k === "value")}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <button onClick={() => download(rows)}>Export CSV</button>{" "}
+          <small>Raw values · ratios as fractions · missing values blank</small>
+        </>
+      )}
+      <details>
+        <summary>Source, filters and SQL</summary>
+        <p>
+          analytics.{metric.view} · {metric.grain}
+        </p>
+        <p>
+          Dates include the start and exclude the end. A dash indicates missing
+          data.
+        </p>
+        <pre>
+          {result.sql}
+          {"\n\n"}
+          {JSON.stringify(result.parameters, null, 2)}
+        </pre>
+      </details>
+      Was this useful? <button onClick={() => feedback(true)}>Yes</button>{" "}
+      <button onClick={() => feedback(false)}>No</button> {vote}
+    </section>
+  );
+}
+export function Analytics({ user }: { user: Profile }) {
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Result>();
+  const [notice, setNotice] = useState("");
+  const [context, setContext] = useState<{ id: string; plan: Plan }>();
+  const history = useQuery({
+    queryKey: ["analytics", user.email, user.org_id],
+    queryFn: () => api<History[]>("analytics/history"),
+  });
+  const glossary = useQuery({
+    queryKey: ["metric glossary"],
+    queryFn: () => api<Record<string, Metric>>("analytics/glossary"),
+  });
+  async function ask(question: string) {
+    setBusy(true);
+    setNotice("");
+    setResult(undefined);
+    setQ(question);
+    try {
+      const answer = await api<
+        | Result
+        | { state: "denied" | "clarify" | "unavailable"; message: string }
+      >("analytics/ask", { question, previous: context?.id }, user.csrf);
+      if (answer.state === "answered") {
+        setResult(answer);
+        setContext(answer);
+        await history.refetch();
+      } else setNotice(answer.message);
+    } catch (e) {
+      setNotice((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="sgAnalytics">
+      <h1>SQL copilot</h1>
+      <p>
+        Ask about your organisation’s data. Choose a metric below or try a
+        sample question.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void ask(q);
+        }}
+      >
+        <input
+          aria-label="Business question"
+          placeholder="Late delivery rate by vendor in 2024"
+          maxLength={400}
+          required
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <button disabled={busy || !q.trim()}>
+          {busy ? "Checking…" : "Ask"}
+        </button>
+      </form>
+      {context && (
+        <p>
+          Following up on {label(context.plan.metric)}{" "}
+          {context.plan.group && "by " + label(context.plan.group)}{" "}
+          <button
+            disabled={busy}
+            onClick={() => {
+              setContext(undefined);
+              setResult(undefined);
+              setQ("");
+              setNotice("");
+            }}
+          >
+            Start over
+          </button>
+        </p>
+      )}
+      <div className="sgChips">
+        {(context
+          ? [
+              "Break that down by " +
+                (glossary.data?.[context.plan.metric]?.dimensions.includes(
+                  "country",
+                )
+                  ? "country"
+                  : "system"),
+              ...(context.plan.group ? ["Top five"] : []),
+              ...(context.plan.start ? ["Previous period"] : []),
+            ]
+          : examples
+        ).map((s) => (
+          <button disabled={busy} key={s} onClick={() => ask(s)}>
+            {s}
+          </button>
+        ))}
+      </div>
+      {notice && <p role="alert">{notice}</p>}
+      {result && <Answer key={result.id} user={user} result={result} />}
+      <details>
+        <summary>Recent answers</summary>
+        {history.data?.length
+          ? history.data.map((h) => (
+              <p key={h.id}>
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    setContext(h);
+                    setResult(undefined);
+                    setQ("");
+                    setNotice("");
+                  }}
+                >
+                  Continue
+                </button>{" "}
+                {label(h.plan.metric)}{" "}
+                {h.plan.group && "by " + label(h.plan.group)} ·{" "}
+                {new Date(h.created_at).toLocaleString()}
+              </p>
+            ))
+          : "No recent answers."}
+      </details>
+      <details>
+        <summary>Metric glossary · v1</summary>
+        <p>
+          Use YYYY or YYYY-MM for dates and double quotes for filters, such as
+          country="India".
+        </p>
+        {Object.entries(glossary.data ?? {}).map(([k, m]) => (
+          <p key={k}>
+            <strong>{label(k)}</strong> · {m.definition} Group by{" "}
+            {m.dimensions.map(label).join(", ")}.
+          </p>
+        ))}
+      </details>
+    </div>
+  );
+}

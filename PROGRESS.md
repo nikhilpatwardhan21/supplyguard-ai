@@ -114,3 +114,19 @@ Implemented LangGraph routing with typed state, PostgreSQL checkpoints, review d
 ### Limitations and next step
 
 Explanations are rule-based unless a local provider is configured. The Ollama adapter was tested using simulated responses. No live model was needed. Rejected imports must be repaired in a new upload. An approved merge links two accepted source records. There is no automatic merge. Phase 6 will add the read-only SQL analytics copilot.
+
+## Phase 6 — Read-only SQL copilot
+
+Added a versioned glossary of 22 metrics, a deterministic offline planner, seven restricted reporting views and an authenticated SQL copilot workspace. The [analytics guide](docs/analytics.md) describes how imports, permissions, dates, duplicate pairs, currency and excluded records affect the answers. The app retains redacted per-member context and feedback. No model credentials are needed.
+
+### Verification
+
+- Ran python -m pytest -q -s -x --tb=short on disposable PostgreSQL 16 with pgvector. All 48 tests in that run passed, including the 21,620-pair catalogue and approval retries. An earlier run was stopped during a slow catalogue read. Migration 006 adds indexes for revision, quality and review lookups.
+- Added two further tests and ran python -m pytest -q -s tests/test_analytics.py. All five analytics tests passed, including same-workspace history isolation, session revocation, zero denominators and the public shipment sample. This brings coverage across the runs to 50 distinct backend tests.
+- The direct CSV grouping and the API agreed on 798 late out of 7,020 eligible vendor/shipment groups in 10,324 SCMS lines. Ten inconsistent schedules were excluded. This result uses the latest delivery on a shipment and the supplied scheduled date.
+- The offline synthetic benchmark passed 70 of 70 cases with 56 supported answers, 14 clarification, unavailable or access cases, and 10 held-out wordings across the two categories. All supported plans executed and matched the ordered reference values and measures. P50 was 89.825 ms and P95 was 171.68 ms in the final analytics run. The first benchmark clarified “Unresolved duplicates by system” because it missed a plural. The corrected parser passed that example. No LLM run, token consumption or inference cost was measured.
+- Checked uv lock --check --offline, python -m pip check, Ruff checks and formatting, Prettier and npm run build. All passed. Rollup removed two Zod annotations. Playwright passed 14 desktop and mobile tests on an isolated native stack, including CSV download, SQL inspection, feedback and context changes. Rebuilt both Docker images with docker compose build api web and reran scripts/test-browser.ps1 on a disposable Compose stack. All 14 checks passed in 32.5 seconds.
+
+### Limitations and next step
+
+The benchmark is a small, controlled set of questions. Keyword matching can misinterpret unfamiliar wording. Verify the displayed metric, source, filters and excluded rows before acting. Private filter values must be supplied again for a filtered follow-up. Phase 7 covers operational diagnostics and business impact.

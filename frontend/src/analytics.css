@@ -1,0 +1,105 @@
+.sgAnalytics {
+  max-width: 950px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #173346;
+}
+.sgAnalytics p {
+  line-height: 1.6;
+  font-size: 14px;
+  color: #435c6d;
+}
+.sgAnalytics form,
+.sgChips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.sgAnalytics form input {
+  flex: 1;
+  min-width: 160px;
+  border: 1px solid #92acb7;
+  border-radius: 9px;
+  padding: 14px;
+}
+.sgAnalytics button {
+  color: #075d59;
+  background: #e5f4f1;
+  border-radius: 8px;
+  padding: 9px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.sgAnalytics form button,
+.sgAnalytics button:hover {
+  background: #09665d;
+  color: white;
+}
+.sgAnalytics details {
+  margin: 18px 0;
+  padding: 14px 0;
+  border-top: 1px solid #dae3e8;
+}
+.sgAnalytics summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.sgAnalytics pre {
+  white-space: pre-wrap;
+  font-size: 13px;
+}
+.sgAnswer {
+  padding: 22px;
+  border: 1px solid #d4e2e6;
+  background: white;
+  border-radius: 14px;
+}
+.sgAnswer > span,
+.sgAnalytics small {
+  font-size: 12px;
+  color: #496275;
+}
+.sgAnswer h2 {
+  font-size: 24px;
+  margin: 10px 0;
+}
+.sgScroll {
+  overflow: auto;
+  max-height: 380px;
+  margin: 18px 0;
+}
+.sgScroll table {
+  width: 100%;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 14px;
+}
+.sgScroll th,
+.sgScroll td {
+  padding: 10px;
+  border-bottom: 1px solid #e7ecef;
+}
+.sgScroll th {
+  background: #edf4f6;
+  position: sticky;
+  top: 0;
+}
+.sgBar {
+  display: grid;
+  grid-template-columns: 30% 1fr auto;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  margin: 12px 0;
+}
+.sgBar b {
+  display: block;
+  background: #108578;
+  border-radius: 4px;
+  height: 12px;
+}
+.sgBar div {
+  background: #ecf4f4;
+}

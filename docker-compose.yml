@@ -37,6 +37,9 @@ services:
         condition: service_completed_successfully
     environment:
       APP_PASSWORD: ${APP_PASSWORD}
+      ANALYTICS_PASSWORD: ${ANALYTICS_PASSWORD:?Missing ANALYTICS_PASSWORD}
+      SQL_TIMEOUT_SECONDS: ${SQL_TIMEOUT_SECONDS:-5}
+      MAX_QUERY_ROWS: ${MAX_QUERY_ROWS:-100}
       SAMPLE_DIR: /samples
       MATCH_MODELS: /models
       OLLAMA_MODEL: ${OLLAMA_MODEL:-}
