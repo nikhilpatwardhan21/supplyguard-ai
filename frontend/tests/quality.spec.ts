@@ -9,6 +9,7 @@ test("analyse a version, inspect failing records and reopen saved results", asyn
   await page.getByLabel("Email address").fill("admin@north.example.com");
   await page.locator("#password").fill(process.env.DEMO_PASSWORD!);
   await click("Sign in");
+  await page.getByRole("link", { name: "Data sources" }).click();
   await click("Register source");
   await page.getByLabel("Source name").fill(source);
   await click("Save source");
@@ -68,10 +69,23 @@ test("analyse a version, inspect failing records and reopen saved results", asyn
   await expect(page.locator(".runrow")).toHaveCount(2);
   await page.reload();
   await expect(page.locator(".runrow")).toHaveCount(2);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/analyse?version=1", async (route) => {
+    await gate;
+    await route.continue();
+  });
   await click("Run checks");
-  await expect(page.getByRole("button", { name: "Run checks" })).toBeEnabled();
-  await expect(page.locator(".runrow")).toHaveCount(2);
+  await expect(page.getByText("Analysing…")).toBeVisible();
   await click("Issues");
+  release();
+  await expect(page.getByRole("button", { name: "Run checks" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Issues" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.getByRole("button", { name: /Positive price/ }).click();
   await click("Investigate issue");
   await expect(page.getByText("Rule-based summary")).toBeVisible();

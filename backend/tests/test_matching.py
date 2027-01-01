@@ -71,6 +71,10 @@ def test_matching(api, tmp_path, monkeypatch):
     assert w.get("/api/v1/match-runs").json() == []
     monkeypatch.setattr("app.match_api.MODEL_DIR", tmp_path)
     assert c.post(path, json=body).json()["mode"] == "Lexical heuristic"
+    spans = c.get("/api/v1/operations/diagnostics").json()["events"]
+    assert {"Retrieval", "Classification", "Embeddings"} <= {s["stage"] for s in spans}
+    assert any(s["category"] == "Model unavailable" and s["status"] == "Skipped" for s in spans)
+    assert any(s["stage"] == "Classification" and s["processed"] == 2 for s in spans)
 
 
 def test_catalogue_scale(api):

@@ -324,6 +324,16 @@ def decide(db, user, case, action, cmd):
 
 
 def advance(db, user, case, action, cmd):
+    from app.telemetry import scope, stage
+
+    records = case["snapshot"].get("records", [])
+    if records:
+        scope(records[0].get("dataset_id"))
+    with stage("Remediation", len(records), "Workflow step: " + (action or case["state"])):
+        return _advance(db, user, case, action, cmd)
+
+
+def _advance(db, user, case, action, cmd):
     start = monotonic()
     s = case["snapshot"]
     phase = case["state"]

@@ -1,5 +1,6 @@
 import { Analytics } from "./Analytics";
-import { ChartColumn } from "lucide-react";
+import { Operations } from "./Operations";
+import { LayoutDashboard, Settings2, ChartColumn } from "lucide-react";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -338,6 +339,10 @@ function Workspace({ user }: { user: Profile }) {
         <Logo />
         <nav>
           <NavLink to="/">
+            <LayoutDashboard />
+            Overview
+          </NavLink>
+          <NavLink to="/sources">
             <Database />
             Data sources
           </NavLink>
@@ -356,6 +361,10 @@ function Workspace({ user }: { user: Profile }) {
           <NavLink to="/analytics">
             <ChartColumn />
             SQL copilot
+          </NavLink>
+          <NavLink to="/operations">
+            <Settings2 />
+            Operations
           </NavLink>
           <NavLink to="/approvals">
             <ClipboardCheck />
@@ -386,7 +395,13 @@ function Workspace({ user }: { user: Profile }) {
         </header>
         <article>
           <small>WORKSPACE</small>
-          {pathname === "/analytics" ? (
+          {pathname === "/" || pathname === "/operations" ? (
+            <Operations
+              key={pathname + user.email}
+              user={user}
+              diagnostics={pathname === "/operations"}
+            />
+          ) : pathname === "/analytics" ? (
             <Analytics key={user.email} user={user} />
           ) : pathname === "/approvals" ? (
             <Approvals user={user} />

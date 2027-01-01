@@ -4,6 +4,8 @@ async function login(page: Page, account: string) {
   await page.getByLabel("Email address").fill(account + ".example.com");
   await page.locator("#password").fill(process.env.DEMO_PASSWORD!);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await page.getByRole("link", { name: "Data sources" }).click();
   await expect(
     page.getByRole("heading", { name: "Data sources" }),
   ).toBeVisible();

@@ -17,6 +17,7 @@ from app.db import engine
 from app.glossary import SHIP, metrics, search
 from app.planner import Guidance, Plan, interpret
 from app.security import cookie, digest
+from app.telemetry import scope, stage
 
 
 @lru_cache
@@ -163,6 +164,7 @@ def check(plan, rows):
 class Question(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     question: str = Field(min_length=1, max_length=400)
+    dataset_id: UUID | None = None
     previous: UUID | None = None
 
 
@@ -220,7 +222,11 @@ def router(User, Db):
             )
             if not saved:
                 raise HTTPException(404, "Answer not found.")
-            if saved["filters"] and not search(data.question.lower()):
+            if (
+                saved["filters"]
+                and not (data.dataset_id and list(saved["filters"]) == ["dataset"])
+                and not search(data.question.lower())
+            ):
                 return {
                     "state": "clarify",
                     "message": "Restate the metric and quoted filters. Private filter values are not stored.",
@@ -230,18 +236,39 @@ def router(User, Db):
             )
         try:
             plan = interpret(data.question, previous)
+            if data.dataset_id:
+                name = db.scalar(
+                    text("SELECT name FROM datasets WHERE id=:id"), {"id": data.dataset_id}
+                )
+                if name is None:
+                    raise HTTPException(404, "Dataset not found.")
+                if (
+                    db.scalar(
+                        text("SELECT count(*) FROM datasets WHERE lower(name)=lower(:n)"),
+                        {"n": name},
+                    )
+                    != 1
+                ):
+                    raise Guidance(
+                        "More than one dataset has this name. Use a unique name or specify a system filter."
+                    )
+                plan = Plan(**{**plan.model_dump(), "filters": {**plan.filters, "dataset": name}})
             sql, args = compile_plan(plan)
             timeout = max(1, min(15, int(os.getenv("SQL_TIMEOUT_SECONDS", "5"))))
-            with reader(db.engine.url.database).begin() as conn:
-                conn.exec_driver_sql("SET TRANSACTION READ ONLY")
-                conn.exec_driver_sql(f"SET LOCAL statement_timeout='{timeout}s'")
-                conn.execute(
-                    text("SELECT set_config('sg.ticket',:ticket,true)"),
-                    {"ticket": digest(request.cookies[cookie])},
-                )
-                if conn.scalar(text("SELECT analytics.workspace()")) != user["org_id"]:
-                    raise HTTPException(403, "Workspace access expired.")
-                rows = [dict(row) for row in conn.execute(text(sql), args).mappings()]
+            if data.dataset_id:
+                scope(data.dataset_id)
+            with stage("SQL execution", summary="Read-only query completed.") as event:
+                with reader(db.engine.url.database).begin() as conn:
+                    conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+                    conn.exec_driver_sql(f"SET LOCAL statement_timeout='{timeout}s'")
+                    conn.execute(
+                        text("SELECT set_config('sg.ticket',:ticket,true)"),
+                        {"ticket": digest(request.cookies[cookie])},
+                    )
+                    if conn.scalar(text("SELECT analytics.workspace()")) != user["org_id"]:
+                        raise HTTPException(403, "Workspace access expired.")
+                    rows = [dict(row) for row in conn.execute(text(sql), args).mappings()]
+                event["processed"] = len(rows)
             check(plan, rows)
         except Guidance as e:
             return {"state": e.state, "message": str(e)}

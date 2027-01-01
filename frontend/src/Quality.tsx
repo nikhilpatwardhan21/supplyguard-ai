@@ -138,6 +138,26 @@ function ColumnList({ dataset, run }: { dataset: string; run: string }) {
               </div>
             ))}
           </dl>
+          {c.field === "price" && c.stats && (
+            <div>
+              <h4>Price distribution</h4>
+              <p>
+                All values in this column. Check currencies and units before
+                comparing. See issue evidence for comparable peers.
+              </p>
+              {["min", "p25", "median", "p75", "max"].map((k) => (
+                <div className="opBar" key={k}>
+                  <span>{k}</span>
+                  <progress
+                    aria-label={k}
+                    max={Math.max(1, c.stats!.max - c.stats!.min)}
+                    value={c.stats![k] - c.stats!.min}
+                  />
+                  <b>{fmt(c.stats![k])}</b>
+                </div>
+              ))}
+            </div>
+          )}
           <p>Mapped field · {c.field || "Unmapped"}</p>
           <h4>Most frequent</h4>
           {c.top.length
@@ -647,6 +667,7 @@ function Overview({
 export function Quality({ user }: { user: Profile }) {
   const [params, setParams] = useSearchParams();
   const [source, setSource] = useState("");
+  const [domain, setDomain] = useState("");
   const list = useQuery({
     queryKey: ["datasets", user.org_id],
     queryFn: async () => {
@@ -660,7 +681,10 @@ export function Quality({ user }: { user: Profile }) {
   });
   if (!list.data) return <p>{list.error?.message || "Loading datasets…"}</p>;
   const all = list.data;
-  const visible = all.filter((d) => !source || source === d.source_id);
+  const visible = all.filter(
+    (d) =>
+      (!source || source === d.source_id) && (!domain || domain === d.domain),
+  );
   const d = visible.find((v) => v.id === params.get("dataset")) || visible[0];
   if (!d)
     return (
@@ -681,6 +705,22 @@ export function Quality({ user }: { user: Profile }) {
       <p>Review uploaded records, including rejected rows.</p>
       <div className="qfields">
         <label>
+          Domain
+          <select
+            value={domain}
+            onChange={(e) => {
+              setDomain(e.target.value);
+              setSource("");
+              setParams({});
+            }}
+          >
+            <option value="">All domains</option>
+            {Array.from(new Set(all.map((x) => x.domain))).map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+        </label>
+        <label>
           Source
           <select
             value={source}
@@ -690,13 +730,17 @@ export function Quality({ user }: { user: Profile }) {
             }}
           >
             <option value="">All sources</option>
-            {Array.from(new Map(all.map((x) => [x.source_id, x.source]))).map(
-              ([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
+            {Array.from(
+              new Map(
+                all
+                  .filter((x) => !domain || x.domain === domain)
+                  .map((x) => [x.source_id, x.source]),
               ),
-            )}
+            ).map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
           </select>
         </label>
         <label>
@@ -771,11 +815,15 @@ function Report({
         cfg,
         user.csrf,
       ),
+    // A later tab selection must survive a slow check or history refresh.
+    onMutate: () => {
+      filter("");
+      show("Overview");
+    },
     onSuccess: async (result) => {
       await refetch();
       toggle(false);
       choose(version, result.run_id);
-      show("Overview");
     },
   });
   if (!h) return <p>{error?.message || "Loading results…"}</p>;

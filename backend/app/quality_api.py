@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 from app.ingestion import get_version
 from app.quality import LEVELS, RULES, Settings, analyse
+from app.telemetry import scope, stage
 
 HISTORY = """SELECT r.id AS run_id,r.created_at,v.version,r.metrics
 FROM quality_runs r JOIN dataset_versions v ON v.id=r.version_id
@@ -143,6 +144,7 @@ def run_quality(dataset_id, settings, version, user, db):
         {"key": str(dataset_id)},
     )
     data = get_version(db, user, dataset_id, version)
+    scope(dataset_id)
     generation = db.scalar(
         text(
             "SELECT count(*) FROM record_versions c JOIN raw_records r ON c.raw_id=r.id WHERE r.version_id=:v AND c.revision>1"
@@ -230,7 +232,11 @@ def router(User, Db):
         user=User,
         db=Db,
     ):
-        return run_quality(dataset_id, settings, version, user, db)
+        scope(dataset_id)
+        with stage("Quality analysis") as event:
+            result = run_quality(dataset_id, settings, version, user, db)
+            event["processed"] = result["metrics"]["total"]
+            return result
 
     @routes.get("/datasets/{dataset_id}/health")
     def health(dataset_id: UUID, user=User, db=Db):

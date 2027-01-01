@@ -209,7 +209,7 @@ function Wizard({
             <p role="alert">{sources.error.message}</p>
           ) : sources.data?.length === 0 ? (
             <p>
-              <Link className="text-link" to="/">
+              <Link className="text-link" to="/sources">
                 Register a data source
               </Link>{" "}
               to select the domain first.
@@ -576,8 +576,11 @@ function History({
 }
 export function Datasets({ user }: { user: Profile }) {
   const cache = useQueryClient();
-  const [id, select] = useState(""),
-    [draft, edit] = useState<Draft>(),
+  const params = new URLSearchParams(location.search);
+  const [id, select] = useState(params.get("dataset") || ""),
+    [draft, edit] = useState<Draft | undefined>(
+      params.has("upload") ? { source: "", name: "" } : undefined,
+    ),
     [search, setSearch] = useState("");
   const writable = user.role !== "analyst";
   const list = useQuery({

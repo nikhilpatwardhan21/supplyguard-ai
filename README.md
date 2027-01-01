@@ -1,6 +1,6 @@
 # SupplyGuard AI
 
-SupplyGuard AI is a supply chain data quality project. Phase 6 adds a read-only SQL copilot for product quality, investigations, procurement and shipment performance. Phase 5 introduced resumable investigations, human approval and reversible record corrections to the ingestion, quality and product matching workflows. Stewards and admins can preview files, adjust column mappings and review import results. Analysts can search their organisation's datasets, inspect saved rows and export CSVs.
+SupplyGuard AI is a supply chain data quality project. Phase 7 opens on a health dashboard and adds pipeline diagnostics, simulated ERP imports and an editable business impact estimate. Phase 6 added a read-only SQL copilot for product quality, investigations, procurement and shipment performance. Phase 5 introduced resumable investigations, human approval and reversible record corrections to the ingestion, quality and product matching workflows. Stewards and admins can preview files, adjust column mappings and review import results. Analysts can search their organisation's datasets, inspect saved rows and export CSVs.
 
 ![SupplyGuard AI sign-in screen](docs/sign-in.png)
 
@@ -22,6 +22,10 @@ Open [SupplyGuard](http://127.0.0.1:5180) or [API documentation](http://127.0.0.
 | admin@west.example.com | Westline Logistics | Manage a separate source directory and view members |
 
 Try registering a Products source as the Northstar steward, then sign in as the Northstar analyst. The analyst sees the source without a write control. The Westline administrator sees a separate directory. All demo accounts share the local development password. Use this setup only on a local machine.
+
+## Inspect operations
+
+Open **Overview** to filter by dataset and upload dates, run checks, compare versions and export a quality report. **Operations** includes a simulated ERP outage and safe retry, recent pipeline stages, audit history, evaluation results and current limits. Follow the [five-minute demo](docs/operations.md) to reproduce the import and savings calculation. Benchmark files are optional and stay outside Git.
 
 ## Import a dataset
 

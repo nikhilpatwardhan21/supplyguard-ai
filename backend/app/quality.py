@@ -13,6 +13,7 @@ import pandera.pandas as pa
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.tabular import DOMAINS, MONEY, NULLS, UNITS, infer, normalize
+from app.telemetry import stage, warn
 
 WEIGHTS = {
     "Completeness": 25,
@@ -454,68 +455,77 @@ def analyse(domain, headers, mapping, rows, cfg, as_of, refs=None, previous=None
                 idx not in bad,
                 "Rule",
             )
-    for (field, group), items in comparisons.items():
-        if len(items) < cfg.min_group:
-            skipped["Peer group too small"] += len(items)
-            continue
-        values = np.array([v for _, v in items])
-        lo, hi, method = bounds(values)
-        # Isolation Forest is corroborating evidence, never a forced outlier quota.
-        scores = None
-        if len(items) >= 100 and len(np.unique(values)) >= 10:
-            from sklearn.ensemble import IsolationForest
+    with stage("Anomaly detection", len(rows)) as event:
+        for (field, group), items in comparisons.items():
+            if len(items) < cfg.min_group:
+                skipped["Peer group too small"] += len(items)
+                continue
+            values = np.array([v for _, v in items])
+            lo, hi, method = bounds(values)
+            # Isolation Forest is corroborating evidence, never a forced outlier quota.
+            scores = None
+            if len(items) >= 100 and len(np.unique(values)) >= 10:
+                from sklearn.ensemble import IsolationForest
 
-            scores = (
-                IsolationForest(n_estimators=40, random_state=42, n_jobs=1)
-                .fit(values[:, None])
-                .decision_function(values[:, None])
+                scores = (
+                    IsolationForest(n_estimators=40, random_state=42, n_jobs=1)
+                    .fit(values[:, None])
+                    .decision_function(values[:, None])
+                )
+            for j, (idx, val) in enumerate(items):
+                check(
+                    idx,
+                    None,
+                    "Statistical outlier",
+                    field,
+                    val,
+                    f"{lo:.3g} to {hi:.3g}",
+                    lo <= val <= hi,
+                    method,
+                    lower=lo,
+                    upper=hi,
+                    group=" / ".join(group),
+                    peers=len(items),
+                    isolation_score=round(float(scores[j]), 4) if scores is not None else None,
+                    action="Check the source, currency, package size and unit before correcting.",
+                )
+        if skipped["Peer group too small"]:
+            warn(event, "Small sample")
+            event["summary"] = (
+                f"{skipped['Peer group too small']} comparisons lacked enough peers."
             )
-        for j, (idx, val) in enumerate(items):
-            check(
-                idx,
-                None,
-                "Statistical outlier",
-                field,
-                val,
-                f"{lo:.3g} to {hi:.3g}",
-                lo <= val <= hi,
-                method,
-                lower=lo,
-                upper=hi,
-                group=" / ".join(group),
-                peers=len(items),
-                isolation_score=round(float(scores[j]), 4) if scores is not None else None,
-                action="Check the source, currency, package size and unit before correcting.",
-            )
-    dims = {}
-    for name, c in metrics.items():
-        dims[name] = {
-            "checks": c["checks"],
-            "failures": c["failures"],
-            "weight": cfg.weights[name],
-            "score": round(100 * (1 - c["failures"] / c["checks"]), 4) if c["checks"] else None,
+    with stage("Scoring", len(rows)):
+        dims = {}
+        for name, c in metrics.items():
+            dims[name] = {
+                "checks": c["checks"],
+                "failures": c["failures"],
+                "weight": cfg.weights[name],
+                "score": round(100 * (1 - c["failures"] / c["checks"]), 4)
+                if c["checks"]
+                else None,
+            }
+        applicable = [v for v in dims.values() if v["score"] is not None]
+        denominator = sum(v["weight"] for v in applicable)
+        score = (
+            round(sum(v["score"] * v["weight"] for v in applicable) / denominator, 2)
+            if denominator
+            else None
+        )
+        # Only complete, unambiguous keys can establish equivalent populations.
+        population = None
+        if len(seen) == len(rows):
+            population = hashlib.sha256(json.dumps(sorted(seen)).encode()).hexdigest()
+        summary = {
+            "population": population,
+            "score": score,
+            "dimensions": dims,
+            "weight_sum": denominator,
+            "total": len(rows),
+            "issue_count": len(issues),
+            "affected": len({v["index"] for v in issues}),
+            "severity": dict(Counter(v["severity"] for v in issues)),
+            "anomalies": dict(anomalies),
+            "insufficient": dict(skipped),
         }
-    applicable = [v for v in dims.values() if v["score"] is not None]
-    denominator = sum(v["weight"] for v in applicable)
-    score = (
-        round(sum(v["score"] * v["weight"] for v in applicable) / denominator, 2)
-        if denominator
-        else None
-    )
-    # Only complete, unambiguous keys can establish equivalent populations.
-    population = None
-    if len(seen) == len(rows):
-        population = hashlib.sha256(json.dumps(sorted(seen)).encode()).hexdigest()
-    summary = {
-        "population": population,
-        "score": score,
-        "dimensions": dims,
-        "weight_sum": denominator,
-        "total": len(rows),
-        "issue_count": len(issues),
-        "affected": len({v["index"] for v in issues}),
-        "severity": dict(Counter(v["severity"] for v in issues)),
-        "anomalies": dict(anomalies),
-        "insufficient": dict(skipped),
-    }
-    return summary, profile(headers, rows, mapping, clean, invalid), issues
+        return summary, profile(headers, rows, mapping, clean, invalid), issues

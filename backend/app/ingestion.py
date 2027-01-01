@@ -13,6 +13,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Response, Uploa
 from sqlalchemy import text
 
 from app.tabular import fail, infer, normalize, parse, safe_csv, schema
+from app.telemetry import scope, stage, warn
 
 MAX_BYTES = int(os.getenv("MAX_UPLOAD_SIZE_MB", "50")) * 1024**2
 ROOT = Path(os.getenv("SAMPLE_DIR", Path(__file__).resolve().parents[2] / "data"))
@@ -42,7 +43,7 @@ def catalogue():
             )
 
 
-def read_input(source_id, name, file, sample, db, user):
+def read_input(source_id, name, file, sample, db, user, *, simulated=False):
     if user["role"] == "analyst":
         raise HTTPException(403, "Only admins and stewards can import data.")
     domain = db.scalar(
@@ -51,35 +52,43 @@ def read_input(source_id, name, file, sample, db, user):
     )
     if not domain:
         raise HTTPException(404, "Source not found.")
-    if bool(sample) == bool(file):
-        fail("Choose exactly one sample or file.")
-    name = name.strip()
-    if not name or len(name) > 100 or any(ord(c) < 32 for c in name):
-        fail("Enter a dataset name of up to 100 characters.")
-    known = list(catalogue())
-    if file:
-        filename = (file.filename or "").replace(chr(92), "/").split("/")[-1]
-        data = file.file.read(MAX_BYTES + 1)
-    else:
-        if sample not in {e["name"] for e in known}:
-            fail("Sample unavailable. Prepare the sample files first.")
-        filename = sample
-        with (ROOT / SAMPLES[sample][0] / sample).open("rb") as f:
-            data = f.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise HTTPException(413, "File exceeds the configured upload limit.")
-    if len(filename) > 255 or any(ord(c) < 32 for c in filename):
-        fail("Invalid filename.")
-    checksum = hashlib.sha256(data).hexdigest()
-    match = next((e for e in known if e["sha256"] == checksum), None)
-    if sample and (not match or match["name"] != sample):
-        fail("Sample checksum changed. Rebuild your sample files.")
-    if match and match["domain"] != domain:
-        fail("Choose a matching source domain for this sample.")
-    origin = match["origin"] if match else "Upload"
-    dataset_id = uuid.uuid5(source_id, origin + ":" + name.lower())
-    head, rows, encoding = parse(data, filename)
-    required, fields, suggested = schema(domain, head)
+    with stage("Upload", 1, "File received and fingerprinted."):
+        if bool(sample) == bool(file):
+            fail("Choose exactly one sample or file.")
+        name = name.strip()
+        if not name or len(name) > 100 or any(ord(c) < 32 for c in name):
+            fail("Enter a dataset name of up to 100 characters.")
+        known = list(catalogue())
+        if file:
+            filename = (file.filename or "").replace(chr(92), "/").split("/")[-1]
+            data = file.file.read(MAX_BYTES + 1)
+        else:
+            if sample not in {e["name"] for e in known}:
+                fail("Sample unavailable. Prepare the sample files first.")
+            filename = sample
+            with (ROOT / SAMPLES[sample][0] / sample).open("rb") as f:
+                data = f.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise HTTPException(413, "File exceeds the configured upload limit.")
+        if len(filename) > 255 or any(ord(c) < 32 for c in filename):
+            fail("Invalid filename.")
+        checksum = hashlib.sha256(data).hexdigest()
+        match = next((e for e in known if e["sha256"] == checksum), None)
+        if sample and (not match or match["name"] != sample):
+            fail("Sample checksum changed. Rebuild your sample files.")
+        if match and match["domain"] != domain:
+            fail("Choose a matching source domain for this sample.")
+        origin = "Synthetic" if simulated else match["origin"] if match else "Upload"
+        dataset_id = uuid.uuid5(source_id, origin + ":" + name.lower())
+        scope(dataset_id)
+    with stage("Schema detection") as event:
+        head, rows, encoding = parse(data, filename)
+        required, fields, suggested = schema(domain, head)
+        event["processed"] = len(rows)
+        missing = set(required) - suggested.keys()
+        if missing and not simulated:
+            warn(event, "Missing columns")
+            event["summary"] = "Map required fields: " + ", ".join(sorted(missing))
     meta = {
         "filename": filename,
         "encoding": encoding,
@@ -127,62 +136,69 @@ INSERT INTO record_versions(org_id,raw_id,revision,payload)
 
 
 def persist(db, user, identity, meta, rows, mapping, required, started):
-    head = meta["headers"]
-    db.execute(
-        text("SELECT pg_advisory_xact_lock(hashtextextended(cast(:key as text),0))"),
-        {"key": str(identity["id"])},
-    )
-    if duplicate(db, identity):
-        raise HTTPException(409, "This file is already in the dataset history.")
-    db.execute(
-        text("""INSERT INTO datasets(id,org_id,source_id,name,domain,origin)
-       VALUES(:id,:org,:source,:name,:domain,:origin) ON CONFLICT(id) DO NOTHING"""),
-        identity,
-    )
-    version = db.execute(
-        text("""INSERT INTO dataset_versions(org_id,dataset_id,version,checksum,metadata)
-        SELECT :org,:id,coalesce(max(version),0)+1,:checksum,cast(:metadata as jsonb)
-        FROM dataset_versions WHERE dataset_id=:id AND org_id=:org RETURNING id,version"""),
-        dict(identity, metadata=json.dumps(dict(meta, mapping=mapping))),
-    ).one()
-    params = dict(identity, vid=version.id)
+    with stage("Validation", len(rows), "Import identity and version checked."):
+        head = meta["headers"]
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(cast(:key as text),0))"),
+            {"key": str(identity["id"])},
+        )
+        if duplicate(db, identity):
+            raise HTTPException(409, "This file is already in the dataset history.")
+        db.execute(
+            text("""INSERT INTO datasets(id,org_id,source_id,name,domain,origin)
+           VALUES(:id,:org,:source,:name,:domain,:origin) ON CONFLICT(id) DO NOTHING"""),
+            identity,
+        )
+        version = db.execute(
+            text("""INSERT INTO dataset_versions(org_id,dataset_id,version,checksum,metadata)
+            SELECT :org,:id,coalesce(max(version),0)+1,:checksum,cast(:metadata as jsonb)
+            FROM dataset_versions WHERE dataset_id=:id AND org_id=:org RETURNING id,version"""),
+            dict(identity, metadata=json.dumps(dict(meta, mapping=mapping))),
+        ).one()
+        params = dict(identity, vid=version.id)
     counts = {"total": len(rows), "accepted": 0, "rejected": 0, "missing": 0, "warnings": 0}
     batch = []
-    for index, row in enumerate(rows, 2):
-        clean, errors, warnings, missing = normalize(row, head, mapping, required)
-        counts["missing"] += missing
-        counts["warnings"] += len(warnings)
-        counts["rejected" if errors else "accepted"] += 1
-        batch.append(
-            {
-                "id": str(uuid.uuid4()),
-                "n": str(index),
-                "raw": row,
-                "clean": clean,
-                "errors": errors,
-                "warnings": warnings,
-            }
-        )
-        if len(batch) >= 400 or index == len(rows) + 1:
-            db.execute(BATCH, dict(params, rows=json.dumps(batch)))
-            batch.clear()
+    with stage("Normalisation") as event:
+        for index, row in enumerate(rows, 2):
+            clean, errors, warnings, missing = normalize(row, head, mapping, required)
+            event.update(processed=index - 1, rejected=counts["rejected"] + bool(errors))
+            counts["missing"] += missing
+            counts["warnings"] += len(warnings)
+            counts["rejected" if errors else "accepted"] += 1
+            batch.append(
+                {
+                    "id": str(uuid.uuid4()),
+                    "n": str(index),
+                    "raw": row,
+                    "clean": clean,
+                    "errors": errors,
+                    "warnings": warnings,
+                }
+            )
+            if len(batch) >= 400 or index == len(rows) + 1:
+                db.execute(BATCH, dict(params, rows=json.dumps(batch)))
+                batch.clear()
+        if counts["rejected"]:
+            warn(event, "Type errors")
     counts["duration_ms"] = round((time.monotonic() - started) * 1000)
     state = "Needs review" if counts["rejected"] or counts["warnings"] else "Imported"
-    db.execute(
-        text(
-            "INSERT INTO ingestion_jobs(org_id,version_id,state,counts) VALUES(:org,:vid,:state,cast(:counts as jsonb))"
-        ),
-        dict(params, state=state, counts=json.dumps(counts)),
-    )
-    db.execute(
-        text("""INSERT INTO audit_events(org_id,actor_id,entity_id,action,details)
-        VALUES(:org,:actor,:vid,'dataset.imported',cast(:details as jsonb))"""),
-        dict(
-            params,
-            actor=user["member"],
-            details=json.dumps(dict(counts, checksum=identity["checksum"])),
-        ),
-    )
+    with stage("Save import", len(rows)) as saved:
+        saved["rejected"] = counts["rejected"]
+        db.execute(
+            text(
+                "INSERT INTO ingestion_jobs(org_id,version_id,state,counts) VALUES(:org,:vid,:state,cast(:counts as jsonb))"
+            ),
+            dict(params, state=state, counts=json.dumps(counts)),
+        )
+        db.execute(
+            text("""INSERT INTO audit_events(org_id,actor_id,entity_id,action,details)
+            VALUES(:org,:actor,:vid,'dataset.imported',cast(:details as jsonb))"""),
+            dict(
+                params,
+                actor=user["member"],
+                details=json.dumps(dict(counts, checksum=identity["checksum"])),
+            ),
+        )
     return {"id": identity["id"], "version": version.version, "counts": counts, "state": state}
 
 
@@ -266,20 +282,21 @@ def router(User, Db):
         identity, meta, rows, required, fields, _ = read_input(
             source_id, name, file, sample, db, user
         )
-        if identity["id"] != dataset_id or identity["checksum"] != checksum:
-            raise HTTPException(409, "File or dataset changed. Preview again.")
-        try:
-            selected = json.loads(mapping)
-        except ValueError:
-            fail("Invalid mapping.")
-        if (
-            not isinstance(selected, dict)
-            or not set(required) <= selected.keys()
-            or not selected.keys() <= set(fields)
-            or not all(isinstance(v, str) and v in meta["headers"] for v in selected.values())
-            or len(set(selected.values())) != len(selected)
-        ):
-            fail("Map every required field to a different valid column.")
+        with stage("Mapping", len(rows), "Required field mappings verified."):
+            if identity["id"] != dataset_id or identity["checksum"] != checksum:
+                raise HTTPException(409, "File or dataset changed. Preview again.")
+            try:
+                selected = json.loads(mapping)
+            except ValueError:
+                fail("Invalid mapping.")
+            if (
+                not isinstance(selected, dict)
+                or not set(required) <= selected.keys()
+                or not selected.keys() <= set(fields)
+                or not all(isinstance(v, str) and v in meta["headers"] for v in selected.values())
+                or len(set(selected.values())) != len(selected)
+            ):
+                fail("Map every required field to a different valid column.")
         return persist(db, user, identity, meta, rows, selected, required, start)
 
     @routes.get("")

@@ -130,3 +130,20 @@ Added a versioned glossary of 22 metrics, a deterministic offline planner, seven
 ### Limitations and next step
 
 The benchmark is a small, controlled set of questions. Keyword matching can misinterpret unfamiliar wording. Verify the displayed metric, source, filters and excluded rows before acting. Private filter values must be supplied again for a filtered follow-up. Phase 7 covers operational diagnostics and business impact.
+
+## Phase 7 — Operations and business impact
+
+The signed-in workspace now opens on Overview. Added scoped health and workload metrics, version comparisons, a CSV quality export, a decimal-based INR scenario calculator and a simulated ERP feed. Operations shows tenant-scoped stage diagnostics, recovery guidance, audit history, benchmark summaries and settings. See the [walkthrough and measurement rules](docs/operations.md).
+
+Migration 007 records stage outcomes separately from business transactions. The first retry test showed that a simulated file used its upload ID in some diagnostics. The source is now identified as synthetic before computing the ID. An expanded desktop run exposed a timing issue where an in-flight quality check could return a reviewer to Overview after they chose Issues. The tab reset now happens when a check starts. The regression test holds back the check response while the user selects Issues.
+
+### Verification
+
+- Ran python -m pytest -q -s --tb=short against disposable PostgreSQL databases. All 52 tests passed in the final backend run. The 70-question offline analytics benchmark remained green. Tests verify that failing after the first 400 rows rolls back the import, retrying stores all 401 rows once and a duplicate attempt cannot create a second version.
+- Tested simultaneous ERP imports, cross-organisation overview and diagnostic boundaries, CSV export, role checks, quality history, benchmark inputs, model fallback and workflow recovery. The estimate test reproduces 250 hours and INR 75,000 gross for 10,000 reviews and includes a negative case.
+- Ruff checks, Python formatting, pip check and Prettier passed. Docker Compose built the API and web images. Vite removed two dependency annotations during bundling.
+- Ran scripts/test-browser.ps1 on an isolated Compose project after rebuilding. All 18 Playwright tests passed in 43.2 seconds across desktop and mobile. They include the delayed response regression, negative estimate, simulated outage and replay, CSV download, selected dataset and chart/table controls.
+
+### Limitations and next step
+
+The connector is simulated. Handling metrics show elapsed time including waiting because active labour time is unavailable. Estimated savings depend on user assumptions. Diagnostics are best effort during a database outage. Evaluation panels require locally generated benchmark files. Phase 8 covers release verification.

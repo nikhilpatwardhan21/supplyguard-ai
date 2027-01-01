@@ -85,6 +85,12 @@ def test_correction_resume_retry_reverse(api, monkeypatch):
     assert "12" in c.get(url + "/export").text
     assert c.post(route(case, "reject"), json=body).status_code == 409
     assert read(c, case).json()["steps"][-2]["evidence"]["notes"] == "Checked invoice"
+    stats = c.get("/api/v1/operations/overview", params={"dataset": url.split("/")[-1]}).json()[
+        "totals"
+    ]
+    assert stats["corrections"] == 1 and stats["reviewed"] == 1 and stats["minutes"] is not None
+    diag = c.get("/api/v1/operations/diagnostics").json()["events"]
+    assert any(e["stage"] == "Remediation" and e["status"] == "Failed" for e in diag)
     rev = c.post(route(case, "reverse"), json=command(resumed.json()))
     assert rev.status_code == 200, rev.text
     assert value(c, url)["revision"] == 3 and value(c, url)["normalized"]["price"] is None

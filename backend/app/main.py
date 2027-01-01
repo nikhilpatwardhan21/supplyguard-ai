@@ -9,7 +9,16 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app import analytics, ingestion, match_api, quality_api, security, workflow
+from app import (
+    analytics,
+    ingestion,
+    match_api,
+    operations,
+    quality_api,
+    security,
+    telemetry,
+    workflow,
+)
 from app.db import engine
 
 app = FastAPI(title="SupplyGuard AI", version="0.1.0")
@@ -44,7 +53,16 @@ class SavedSource(Source):
 @app.middleware("http")
 async def context(request: Request, call_next):
     rid = str(uuid.uuid4())
-    response = await call_next(request)
+    ctx = {"events": [], "rid": rid}
+    token = telemetry.trace.set(ctx)
+    try:
+        response = await call_next(request)
+    finally:
+        telemetry.trace.reset(token)
+        if ctx["events"]:
+            from starlette.concurrency import run_in_threadpool
+
+            await run_in_threadpool(telemetry.flush, database, ctx)
     response.headers["X-Request-ID"] = rid
     response.headers["Cache-Control"] = "no-store"
     logging.getLogger("uvicorn.error").info(
@@ -75,10 +93,13 @@ Db = Depends(connection, scope="function")
 
 
 def current(request: Request, db=Db):
-    return security.verify(db, request)
+    user = security.verify(db, request)
+    telemetry.scope(org=user["org_id"])
+    return user
 
 
 User = Depends(current)
+app.include_router(operations.router(User, Db))
 app.include_router(analytics.router(User, Db))
 app.include_router(ingestion.router(User, Db))
 app.include_router(quality_api.router(User, Db))

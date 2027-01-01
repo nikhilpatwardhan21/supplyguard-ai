@@ -13,6 +13,7 @@ from sqlalchemy import text
 
 from app.ingestion import get_version
 from app.matching import FEATURES, MODEL_DIR, embeddings, fit_index, heuristic, product, retrieve
+from app.telemetry import scope, stage, warn
 
 
 class Comparison(BaseModel):
@@ -108,12 +109,17 @@ def router(User, Db):
             or a["origin"] != b["origin"]
         ):
             raise HTTPException(422, "Choose two different product datasets of the same origin.")
+        scope(dataset_id)
         path = MODEL_DIR / "quant.onnx"
         semantic = path.is_file() and (MODEL_DIR / "tokenizer.json").is_file()
         ranker = MODEL_DIR / "ranker.json"
-        model = json.loads(ranker.read_text()) if semantic and ranker.is_file() else None
-        if model and model["features"] != FEATURES:
-            raise HTTPException(503, "Rebuild the local ranker with the current feature set.")
+        with stage("Model loading"):
+            try:
+                model = json.loads(ranker.read_text()) if semantic and ranker.is_file() else None
+            except (OSError, ValueError) as exc:
+                raise HTTPException(503, "Check local ranker files and retry.") from exc
+            if model and model["features"] != FEATURES:
+                raise HTTPException(503, "Rebuild the local ranker with the current feature set.")
         mode = (
             "MiniLM + logistic"
             if model
@@ -157,9 +163,19 @@ def router(User, Db):
         lhs = [p for _, p in left]
         rhs = [p for _, p in right]
         vectors = None
-        if semantic:
-            vec = embeddings([p["name"] for p in lhs + rhs], path)
-            vectors = vec[: len(lhs)], vec[len(lhs) :]
+        with stage("Embeddings") as embedding:
+            if not semantic:
+                warn(embedding, "Model unavailable", "Skipped")
+                embedding["summary"] = "MiniLM unavailable. Using lexical retrieval."
+            else:
+                try:
+                    vec = embeddings([p["name"] for p in lhs + rhs], path)
+                except Exception as exc:
+                    raise HTTPException(
+                        503, "Local embedding model unavailable. Check model files and retry."
+                    ) from exc
+                embedding["processed"] = len(lhs) + len(rhs)
+                vectors = vec[: len(lhs)], vec[len(lhs) :]
         batch = []
         total = 0
 
@@ -167,24 +183,34 @@ def router(User, Db):
             db.execute(INSERT, {"org": org, "model": run, "rows": json.dumps(batch)})
             batch.clear()
 
-        for i, (ranks, features) in enumerate(retrieve(lhs, rhs, fit_index(rhs), vectors, db)):
-            for rank, (j, x) in enumerate(features.items(), 1):
-                score, label = classify(x, model)
-                src, dst = str(left[i][0]), str(right[j][0])
-                evidence = {
-                    "source_revision": lhs[i]["revision"],
-                    "target_revision": rhs[j]["revision"],
-                    "source": src,
-                    "target": dst,
-                    "rank": rank,
-                    "label": label,
-                    "methods": {k: v.index(j) + 1 for k, v in ranks.items() if j in v},
-                    "features": {k: round(v, 5) for k, v in zip(FEATURES, x, strict=True)},
-                }
-                batch.append({"a": src, "b": dst, "score": score, "evidence": evidence})
-                total += 1
-            if len(batch) >= 500:
-                flush()
+        with stage("Retrieval") as retrieval, stage("Classification") as classification:
+            classify_ms = 0
+            for i, (ranks, features) in enumerate(
+                retrieve(lhs, rhs, fit_index(rhs), vectors, db)
+            ):
+                retrieval["processed"] = i + 1
+                tick = perf_counter()
+                for rank, (j, x) in enumerate(features.items(), 1):
+                    score, label = classify(x, model)
+                    src, dst = str(left[i][0]), str(right[j][0])
+                    evidence = {
+                        "source_revision": lhs[i]["revision"],
+                        "target_revision": rhs[j]["revision"],
+                        "source": src,
+                        "target": dst,
+                        "rank": rank,
+                        "label": label,
+                        "methods": {k: v.index(j) + 1 for k, v in ranks.items() if j in v},
+                        "features": {k: round(v, 5) for k, v in zip(FEATURES, x, strict=True)},
+                    }
+                    batch.append({"a": src, "b": dst, "score": score, "evidence": evidence})
+                    total += 1
+                if len(batch) >= 500:
+                    flush()
+                classify_ms += (perf_counter() - tick) * 1000
+                classification["processed"] = total
+            classification["active_ms"] = classify_ms
+            retrieval["subtract_ms"] = classify_ms
         if batch:
             flush()
         audit(

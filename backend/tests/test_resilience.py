@@ -43,8 +43,15 @@ def test_atomic_failure(api, monkeypatch):
     monkeypatch.setattr(ingestion, "normalize", injected)
     assert c.post(url + "/confirm-mapping", data=data, files=files).status_code == 503
     assert n == 401 and c.get(url).status_code == 404
+    events = c.get("/api/v1/operations/diagnostics").json()["events"]
+    failed = next(e for e in events if e["dataset_id"] == p["id"] and e["status"] == "Failed")
+    assert failed["category"] == "Database unavailable" and failed["processed"] == 400
+    assert "simulate a failure" not in str(events)
     monkeypatch.setattr(ingestion, "normalize", real)
     assert c.post(url + "/confirm-mapping", data=data, files=files).json()["version"] == 1
+    assert c.post(url + "/confirm-mapping", data=data, files=files).status_code == 409
+    assert c.get(url).json()["counts"]["total"] == 401
+    assert len(c.get(url + "/versions").json()) == 1
 
 
 def test_simultaneous_submission(api):

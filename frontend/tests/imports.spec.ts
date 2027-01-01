@@ -10,6 +10,7 @@ test("map CSV, review rejected rows, export, reopen and import a new version", a
   await page.getByLabel("Email address").fill("steward@north.example.com");
   await page.locator("#password").fill(process.env.DEMO_PASSWORD!);
   await click("Sign in");
+  await page.getByRole("link", { name: "Data sources" }).click();
   await click("Register source");
   await page.getByLabel("Source name").fill(source);
   await click("Save source");

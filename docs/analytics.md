@@ -26,7 +26,7 @@ The versioned [glossary](../backend/app/glossary.py) maps each measure to its ex
 | remediation_history | One candidate pair per model on current imports or one issue investigation across versions. Pair source comes from the matching evidence. The open-investigation fraction is a proxy for manual review. Resolution hours run from creation to last update of a resolved investigation. Approved corrections exclude reversed cases. Dates refer to creation. |
 | dataset_health | Latest scan per version. Mean scores weight versions equally. A change is the difference between consecutive scans when an approval for that version occurred in between. Other edits may also contribute. |
 
-Except for the historical metrics above, the scope is the latest import per dataset. Importing overlapping data into separate datasets may count it twice. Filter by dataset when needed. Rejected rows have no accepted revision. Null grouping labels remain visible. Counts of no rows are zero. Missing sums, averages and undefined rates remain null. Empty grouped results do not imply zero. Charts show at most ten groups and omit monetary series to avoid comparing currencies visually.
+Except for the historical metrics above, the scope is the latest import per dataset. Importing overlapping data into separate datasets may count it twice. Filter by dataset when needed. Rejected rows have no accepted revision. Null grouping labels remain visible. Counts of no rows are zero. Missing sums, averages and undefined rates remain null. Empty grouped results do not imply zero. Ranking charts show at most ten groups. Monthly trends use dated values in order. Monetary series can be charted when they share a currency.
 
 ## Shipment assumptions
 

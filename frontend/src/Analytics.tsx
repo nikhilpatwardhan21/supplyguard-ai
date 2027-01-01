@@ -69,8 +69,70 @@ function download(rows: Row[]) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+// Only bold and inline code are recognised. Everything else stays escaped text.
+function Inline({ text }: { text: string }) {
+  return (
+    <>
+      {text
+        .split(/(\*\*[^*]+\*\*|[`][^`]+[`])/g)
+        .map((s, i) =>
+          s.startsWith("**") ? (
+            <strong key={i}>{s.slice(2, -2)}</strong>
+          ) : s.startsWith("\x60") ? (
+            <code key={i}>{s.slice(1, -1)}</code>
+          ) : (
+            s
+          ),
+        )}
+    </>
+  );
+}
+function Trend({ rows, ratio }: { rows: Row[]; ratio: boolean }) {
+  const ordered = [...rows]
+    .filter((r) => r.month && r.value !== null)
+    .sort((a, b) => String(a.month).localeCompare(String(b.month)));
+  const vals = ordered.map((x) => Number(x.value));
+  const min = Math.min(...vals),
+    max = Math.max(...vals);
+  if (!ordered.length) return <p>No dated values.</p>;
+  const pts = ordered.map((r, i) => ({
+    x: 16 + (548 * i) / Math.max(1, ordered.length - 1),
+    y: 134 - (110 * (Number(r.value) - min)) / (max - min || 1),
+    title: String(r.month) + " · " + format(r.value, ratio),
+  }));
+  return (
+    <figure>
+      <figcaption>
+        {pts[0].title} → {pts[pts.length - 1].title}
+      </figcaption>
+      <svg
+        role="img"
+        aria-label="Monthly values in date order"
+        viewBox="0 0 580 154"
+      >
+        <polyline
+          fill="none"
+          stroke="#0a7068"
+          strokeWidth={3}
+          points={pts.map((p) => p.x + "," + p.y).join(" ")}
+        />
+        {pts.map((p) => (
+          <circle key={p.x} cx={p.x} cy={p.y} r={4} fill="#3b419b">
+            <title>{p.title}</title>
+          </circle>
+        ))}
+      </svg>
+    </figure>
+  );
+}
 function Answer({ result, user }: { result: Result; user: Profile }) {
   const { rows, metric, plan } = result;
+  const [chart, showChart] = useState(false);
+  const canChart =
+    rows.length > 1 &&
+    rows.some((r) => r.value !== null) &&
+    (metric.unit !== "money" ||
+      new Set(rows.map((r) => r.currency ?? r.freight_currency)).size === 1);
   const [vote, setVote] = useState("");
   const keys = Object.keys(rows[0] ?? {});
   const ratio = metric.unit === "ratio";
@@ -110,49 +172,58 @@ function Answer({ result, user }: { result: Result; user: Profile }) {
         <p>First result in the selected order. Showing {rows.length} groups.</p>
       )}
       <p>
-        {metric.definition} {metric.limitations}
+        <Inline text={"**" + metric.definition + "** " + metric.limitations} />
       </p>
-      {rows.length > 1 &&
-        max > 0 &&
-        metric.unit !== "money" &&
+      {canChart && (
+        <button aria-pressed={chart} onClick={() => showChart(!chart)}>
+          {chart ? "Show table" : "Show chart"}
+        </button>
+      )}
+      {chart && plan.group === "month" && <Trend rows={rows} ratio={ratio} />}
+      {chart &&
+        plan.group !== "month" &&
         rows.slice(0, 10).map((r, i) => (
           <div className="sgBar" key={i}>
             <span>{groups(r)}</span>
             <div>
               <b
-                style={{ width: (100 * Math.abs(Number(r.value))) / max + "%" }}
+                style={{
+                  width: (100 * Math.abs(Number(r.value))) / (max || 1) + "%",
+                }}
               />
             </div>
             <strong>{value(r)}</strong>
           </div>
         ))}
-      {rows.length > 10 && max > 0 && metric.unit !== "money" && (
+      {chart && plan.group !== "month" && rows.length > 10 && (
         <small>Chart shows the first ten rows.</small>
       )}
       {first && (
         <>
-          <div className="sgScroll">
-            <table>
-              <thead>
-                <tr>
-                  {keys.map((k) => (
-                    <th key={k}>
-                      {k === "value" ? label(plan.metric) : label(k)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r, i) => (
-                  <tr key={i}>
+          {!chart && (
+            <div className="sgScroll">
+              <table>
+                <thead>
+                  <tr>
                     {keys.map((k) => (
-                      <td key={k}>{format(r[k], ratio && k === "value")}</td>
+                      <th key={k}>
+                        {k === "value" ? label(plan.metric) : label(k)}
+                      </th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={i}>
+                      {keys.map((k) => (
+                        <td key={k}>{format(r[k], ratio && k === "value")}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           <button onClick={() => download(rows)}>Export CSV</button>{" "}
           <small>Raw values · ratios as fractions · missing values blank</small>
         </>
@@ -178,6 +249,38 @@ function Answer({ result, user }: { result: Result; user: Profile }) {
   );
 }
 export function Analytics({ user }: { user: Profile }) {
+  const [dataset, setDataset] = useState("");
+  const choices = useQuery({
+    queryKey: ["op-list", user.org_id],
+    queryFn: async () => {
+      const all: {
+        name: string;
+        id: string;
+        source: string;
+        domain: string;
+      }[] = [];
+      for (;;) {
+        const next = await api<typeof all>("datasets?offset=" + all.length);
+        all.push(...next);
+        if (next.length < 100) return all;
+      }
+    },
+  });
+  const starters: Record<string, string[]> = {
+    Products: [
+      "Total products",
+      "Missing price rate by manufacturer",
+      "Candidate duplicates",
+    ],
+    Shipments: [
+      "Freight by country",
+      "Average delay by mode",
+      "Late delivery rate by vendor",
+    ],
+    Suppliers: ["Supplier issues", "Health score"],
+    "Purchase orders": ["Monthly spend", "Spend by supplier"],
+    Inventory: ["Affected inventory value", "Unresolved issues"],
+  };
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result>();
@@ -200,7 +303,11 @@ export function Analytics({ user }: { user: Profile }) {
       const answer = await api<
         | Result
         | { state: "denied" | "clarify" | "unavailable"; message: string }
-      >("analytics/ask", { question, previous: context?.id }, user.csrf);
+      >(
+        "analytics/ask",
+        { question, previous: context?.id, dataset_id: dataset || undefined },
+        user.csrf,
+      );
       if (answer.state === "answered") {
         setResult(answer);
         setContext(answer);
@@ -219,6 +326,28 @@ export function Analytics({ user }: { user: Profile }) {
         Ask about your organisation’s data. Choose a metric below or try a
         sample question.
       </p>
+      <label>
+        Dataset scope
+        <select
+          disabled={busy}
+          value={dataset}
+          onChange={(e) => {
+            setDataset(e.target.value);
+            setResult(undefined);
+            setContext(undefined);
+            setNotice("");
+            setQ("");
+          }}
+        >
+          <option value="">All datasets</option>
+          {choices.data?.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name} · {d.source}
+            </option>
+          ))}
+        </select>
+      </label>
+      {choices.error && <p role="alert">{choices.error.message}</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -266,7 +395,9 @@ export function Analytics({ user }: { user: Profile }) {
               ...(context.plan.group ? ["Top five"] : []),
               ...(context.plan.start ? ["Previous period"] : []),
             ]
-          : examples
+          : (starters[
+              choices.data?.find((d) => d.id === dataset)?.domain ?? ""
+            ] ?? examples)
         ).map((s) => (
           <button disabled={busy} key={s} onClick={() => ask(s)}>
             {s}
@@ -283,6 +414,7 @@ export function Analytics({ user }: { user: Profile }) {
                 <button
                   disabled={busy}
                   onClick={() => {
+                    setDataset("");
                     setContext(h);
                     setResult(undefined);
                     setQ("");
