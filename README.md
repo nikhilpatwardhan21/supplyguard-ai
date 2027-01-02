@@ -8,6 +8,10 @@ A purchasing team receives catalogues from different systems. One motor has no p
 
 The [dashboard guide](docs/operations.md) explains score coverage, missing scans and review queues. On a phone, open **Menu** for all destinations. [View the mobile overview](docs/images/overview-mobile.png).
 
+## Host a personal instance
+
+Follow the [Render and Neon setup guide](docs/hosting.md) for an independent, login-protected deployment. Use the [root Dockerfile](Dockerfile) for the hosted application and the existing Compose stack for local development. The [Render Blueprint](render.yaml) selects free compute and manual deployment. Local account passwords are never needed online.
+
 ## Run locally
 
 With Python and Docker Compose installed, use PowerShell at the repository root.

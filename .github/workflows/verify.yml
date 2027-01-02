@@ -43,6 +43,8 @@ jobs:
           npm run typecheck
           npm run build
           npx playwright install --with-deps chromium
+      - name: Validate hosted image and credential-free restart
+        run: python deploy/verify.py
       - run: docker compose build api web
       - name: Desktop and mobile walkthroughs
         shell: pwsh

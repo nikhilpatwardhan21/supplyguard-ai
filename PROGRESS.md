@@ -181,3 +181,10 @@ The clean environment reuses installed Python and Chromium tools. The public-dat
 ### Limits and next step
 
 Chromium viewport tests do not cover every browser or physical phone. Vite reported a 506.89 kB minified JavaScript chunk (160.96 kB gzip). Profile screen loading before introducing code splitting. The previews use synthetic data and the matching queue still requires a human decision.
+
+## Phase 11 | Personal hosting
+
+- Added a single hosted image, a free Render Blueprint and a [Neon setup guide](docs/hosting.md). Production startup supports a named database owner, provisions one personal administrator on an empty database and checks the restricted roles. Setup secrets are removed from the serving process. Local demo files, credentials and model assets stay outside the build.
+- In the project environment, ruff check and ruff format --check passed. The 54 existing backend cases passed in 237.16 seconds with local samples and the new hosted configuration test passed separately. Ran npm run lint, npm run typecheck, docker compose build api web and scripts/test-browser.ps1. All 22 Playwright cases passed in 3 minutes.
+- Ran python deploy/verify.py against disposable pgvector PostgreSQL 16 and a 512 MiB web container. Verified SPA deep links, private login, cookie flags, unauthenticated access, CSRF rejection, simulated import, read-only question, logout, sign-in limits and restart without setup passwords. Added this test to CI.
+- The test stack uses loopback and a dedicated local database. Provider TLS, actual free-tier limits and the live dashboard still need verification on the connected accounts. No production data was copied.

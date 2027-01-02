@@ -1,4 +1,5 @@
 import logging
+import os
 import uuid
 from typing import Literal
 
@@ -21,7 +22,11 @@ from app import (
 )
 from app.db import engine
 
-app = FastAPI(title="SupplyGuard AI", version="0.1.0")
+app = FastAPI(
+    title="SupplyGuard AI",
+    version="0.1.0",
+    openapi_url=None if os.getenv("APP_ENV") == "production" else "/openapi.json",
+)
 database = engine()
 prefix = "/api/v1"
 

@@ -16,6 +16,8 @@ The expected services are db, api and web. The migration job exits after revisio
 
 ### Moving beyond a local demo
 
+See the [personal hosting guide](hosting.md) for Phase 11 setup and limitations.
+
 1. Build immutable web and API images from the same reviewed commit. Configure a dedicated PostgreSQL 16 cluster with pgvector. Keep database and API ports private and expose only the same-origin web proxy behind HTTPS.
 2. Provision secrets through the hosting environment. Disable demo seeding and DEMO_REFERENCE. Verify secure cookies, session expiry, proxy settings, CSRF protection and role boundaries with test accounts. Review infrastructure access to uploads, logs and shared reports.
 3. Back up the database and test restoring it. Run migrations with the migration principal before starting the restricted application. Mount only approved samples, weights and aggregate reports read-only.
