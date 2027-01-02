@@ -17,4 +17,4 @@ Each phase ends with a working demonstration and repeatable checks.
 - [x] **9. Learning guide** Document the eight-phase walkthrough in a separate local PDF.
 - [x] **10. Dashboard and navigation** Show health coverage, surface unscanned imports and make review controls usable on narrow screens.
 - [x] **11a. Personal hosting package** Build the combined web image and test restricted access with a persistent database.
-- [ ] **11b. Online verification** Connect Neon Free, publish to Render Free, remove temporary setup credentials and verify live sign-in, SQL and restart.
+- [x] **11b. Online verification** Connect Neon Free, publish to Render Free, remove temporary setup credentials and verify live sign-in, SQL and restart.
